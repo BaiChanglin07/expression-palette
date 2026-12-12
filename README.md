@@ -1,2 +1,42 @@
-# expression-palette
-An expression-driven inspiration library for artists: detect your facial expression and match it with curated images to spark creativity. Built with MediaPipe and Python.
+# expression-palette（表情调色板）
+
+用表情找灵感的画师素材库。
+
+对着摄像头做个表情，系统识别出你的情绪（开心 / 悲伤 / 惊讶 / 生气 / 平静），
+再从素材库里挑出对应感觉的图片，给画师提供创作灵感。
+
+## 功能
+
+- 摄像头实时采集画面
+- MediaPipe 识别 5 种面部表情
+- 按表情自动检索素材库
+- 图片墙展示，点击放大，可以"换一批"
+
+## 技术栈
+
+- 前端：HTML + CSS + JavaScript
+- 后端：Python
+- 表情识别：MediaPipe
+- 素材：本地图片库，5 类表情各 20~30 张
+
+## 目录结构
+
+- emotion_detector.py —— 表情识别模块
+- library.py —— 素材库检索模块
+- assets/ —— 图片素材，按表情分文件夹
+- index.html / style.css / app.js —— 网页前端
+
+## 成员分工
+
+- 孟维贺：项目总负责人 —— 需求调研、产品设计、项目统筹、报告撰写
+- 戚霁鹏：应用开发与系统集成 —— 界面、前端、表情采集、系统集成
+- 朱奕：数据与素材库 —— 素材收集、授权核查、特征提取、数据库建设
+- 白长林：算法与测试 —— 检索算法、后端接口、算法实验、系统测试
+
+## 运行方式
+
+开发中，完成后补充。
+
+## 素材说明
+
+图片来自 Unsplash / Pexels 免费图库，仅用于课程设计学习。
