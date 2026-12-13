@@ -34,7 +34,7 @@
 ## 当前素材状态
 
 - `images/` 已有 **64 张**授权干净的真人表情图片，来源为 Wikimedia Commons 的 CC0/CC BY/CC BY-SA/公有领域图片；逐张的作者、来源 URL、许可记录在 `素材清单.csv`。
-- 覆盖 7 种表情（angry/sad/happy/smile/contempt/surprised/disgust），约 42 个来源人物。
+- 覆盖 7 种表情（angry/sad/happy/smile/contempt/surprised/disgust），40 个来源人物。
 - **局限**：Commons 图片多为场景抓拍（合影、妆容、多人、脸占比小），质量参差，定位为"授权干净的兜底素材"。最终素材库仍需按采集指南补入正面、清晰、单人特写的自建图片，并补足 fear 和复合表情。
 
 ## 快速开始
