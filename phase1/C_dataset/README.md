@@ -10,7 +10,7 @@
 | 编号 | 任务要求 | 交付位置 | 状态 |
 |---|---|---|---|
 | C-1 | 调研至少 2 个候选真人表情数据集并对比 | 数据集调研文档.md | 已完成 |
-| C-2 | 实际获取至少 100 张有效图片并初步筛选 | images/ + 素材清单.csv | 已入库 64 张，待补至 100 |
+| C-2 | 实际获取至少 100 张有效图片并初步筛选 | images/ + 素材清单.csv | 已完成：105 张有效图（已去重/剔模糊/筛不合格） |
 | C-3 | 确认扩充至 1000+ 的可行途径 | 后续素材库建设方案.md | 已完成 |
 | C-4 | 注意绘画参考价值，避免只有基础表情/低分辨率 | 素材采集指南.md | 已完成 |
 | 共享 | 12/13 22:00 前提供约 30 张图片给 B、D | 群内/网盘 | 待执行 |
@@ -26,22 +26,22 @@
 | 后续素材库建设方案.md | 100→1000 扩充、清洗、特征入库与存储设计 |
 | 接口对接说明.md | 给 B/D 的数据格式提案与待确认项 |
 | 阶段总结.md | 阶段一完成情况、缺口、下一步 |
-| 素材清单.csv | 正式清单（已建表头，运行 tools/build_manifest.py 自动填充） |
-| tools/fetch_commons.py | 从 Wikimedia Commons 抓取授权干净的表情图（自动过滤 NC/ND）并生成清单 |
-| tools/build_manifest.py | 扫描图片目录 → 去重/过滤 → 生成 CSV |
-| tools/requirements.txt | 上述脚本的依赖 |
+| 素材清单.csv | 正式清单：105 张，含作者/来源 URL/许可/模糊分数/状态 |
+| tools/build_manifest.py | **正式工具**：扫描图片目录 → 去重/过滤 → 生成 CSV（对应验收 C05） |
+| tools/requirements.txt | build_manifest.py 的依赖 |
 
-## 当前素材状态
+## 当前素材状态（截至 2026-12-13）
 
-- `images/` 已有 **64 张**授权干净的真人表情图片，来源为 Wikimedia Commons 的 CC0/CC BY/CC BY-SA/公有领域图片；逐张的作者、来源 URL、许可记录在 `素材清单.csv`。
-- 覆盖 7 种表情（angry/sad/happy/smile/contempt/surprised/disgust），40 个来源人物。
-- **局限**：Commons 图片多为场景抓拍（合影、妆容、多人、脸占比小），质量参差，定位为"授权干净的兜底素材"。最终素材库仍需按采集指南补入正面、清晰、单人特写的自建图片，并补足 fear 和复合表情。
+- `images/` 已有 **105 张**有效真人表情图片，来源为 Wikimedia Commons 的 CC0 / CC BY / CC BY-SA / 公有领域图片；逐张的作者、来源 URL、许可记录在 `素材清单.csv`。
+- 覆盖 **10 种**表情：angry 18、sad 19、happy 12、smile 8、surprised 4、contempt 5、disgust 5、fear 6、neutral 26、thinking 2；共 **55 个**来源人物。
+- 已剔除 6 张历史版画/演示插图、1 张重复图、4 张模糊图；无孤儿图、无清单缺失。
+- 新增的 fear 与部分 neutral 来自 Duchenne/Wellcome 经典表情研究照片：正面、单人、脸占比大、表情夸张清晰，比场景抓拍更适合 MediaPipe 与绘画参考。
+- **局限**：多数仍是场景抓拍或历史黑白照，标准化程度有限。最终素材库仍需按采集指南补入正面、清晰、单人特写的自建彩色图，并补足复合表情（happily_surprised 等）。
 
 ## 快速开始
 
 1. `pip install -r tools/requirements.txt`
-2. 继续抓取（可选）：`python tools/fetch_commons.py --limit 90 --per-category 9 --out images --csv 素材清单.csv`
-3. 质量复查：`python tools/build_manifest.py --input images --output _quality.csv`，筛掉 status≠ok 的图。
-4. 人工复核表情标注，剔除不合格图，补 source/license，再把图片和清单发给 B、D。
+2. 质量复查：`python tools/build_manifest.py --input images --output _quality.csv`，筛掉 status≠ok 的图。
+3. 人工复核表情标注，剔除不合格图，补 source/license，再把图片和清单发给 B、D。
 
 > **授权红线**：经典表情数据集（KDEF/RaFD/NimStim/RAF-DB/AffectNet/CK+）禁止再分发，不进公开仓库。本仓库图片仅来自自建授权素材与 Commons 开放许可图片。
