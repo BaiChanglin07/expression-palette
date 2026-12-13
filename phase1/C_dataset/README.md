@@ -10,7 +10,7 @@
 | 编号 | 任务要求 | 交付位置 | 状态 |
 |---|---|---|---|
 | C-1 | 调研至少 2 个候选真人表情数据集并对比 | 数据集调研文档.md | 已完成 |
-| C-2 | 实际获取至少 100 张有效图片并初步筛选 | images/ + 素材清单.csv | 待补图片（见下） |
+| C-2 | 实际获取至少 100 张有效图片并初步筛选 | images/ + 素材清单.csv | 已入库 64 张，待补至 100 |
 | C-3 | 确认扩充至 1000+ 的可行途径 | 后续素材库建设方案.md | 已完成 |
 | C-4 | 注意绘画参考价值，避免只有基础表情/低分辨率 | 素材采集指南.md | 已完成 |
 | 共享 | 12/13 22:00 前提供约 30 张图片给 B、D | 群内/网盘 | 待执行 |
@@ -27,14 +27,21 @@
 | 接口对接说明.md | 给 B/D 的数据格式提案与待确认项 |
 | 阶段总结.md | 阶段一完成情况、缺口、下一步 |
 | 素材清单.csv | 正式清单（已建表头，运行 tools/build_manifest.py 自动填充） |
+| tools/fetch_commons.py | 从 Wikimedia Commons 抓取授权干净的表情图（自动过滤 NC/ND）并生成清单 |
 | tools/build_manifest.py | 扫描图片目录 → 去重/过滤 → 生成 CSV |
 | tools/requirements.txt | 上述脚本的依赖 |
 
+## 当前素材状态
+
+- `images/` 已有 **64 张**授权干净的真人表情图片，来源为 Wikimedia Commons 的 CC0/CC BY/CC BY-SA/公有领域图片；逐张的作者、来源 URL、许可记录在 `素材清单.csv`。
+- 覆盖 7 种表情（angry/sad/happy/smile/contempt/surprised/disgust），约 42 个来源人物。
+- **局限**：Commons 图片多为场景抓拍（合影、妆容、多人、脸占比小），质量参差，定位为"授权干净的兜底素材"。最终素材库仍需按采集指南补入正面、清晰、单人特写的自建图片，并补足 fear 和复合表情。
+
 ## 快速开始
 
-1. 把图片放到 `images/`（自建素材）或本地任意目录。受授权限制的数据集图片**不要**放进仓库。
-2. `pip install -r tools/requirements.txt`
-3. `python tools/build_manifest.py --input images --output 素材清单.csv`
-4. 打开 CSV 补齐 `person_id / expression / source / license` 四列，再把图片和清单发给 B、D。
+1. `pip install -r tools/requirements.txt`
+2. 继续抓取（可选）：`python tools/fetch_commons.py --limit 90 --per-category 9 --out images --csv 素材清单.csv`
+3. 质量复查：`python tools/build_manifest.py --input images --output _quality.csv`，筛掉 status≠ok 的图。
+4. 人工复核表情标注，剔除不合格图，补 source/license，再把图片和清单发给 B、D。
 
-> **关于图片本体**：本目录当前只交付文档、清单模板和自动化脚本，不含真人表情图片。原因一是经典表情数据集普遍禁止再分发，不能上传公开仓库；二是图片必须由 C 本人按采集指南实际获取。请把采集到的图片按命名规范放入 images/ 后运行脚本。
+> **授权红线**：经典表情数据集（KDEF/RaFD/NimStim/RAF-DB/AffectNet/CK+）禁止再分发，不进公开仓库。本仓库图片仅来自自建授权素材与 Commons 开放许可图片。
