@@ -8,6 +8,8 @@
   2. 图片采用独立唯一编号 IMG000001.jpg，表情/角度等标签只存在 CSV 中，
      文件名不含标签，因此本脚本不再解析文件名推断元数据。
   3.  detections: 重复（dHash）、低分辨率、模糊（拉普拉斯方差）。
+  4.  存储架构：公开仓库只留样例图（storage=local_sample），全量图在飞书（storage=feishu）。
+      本地未下载的全量图标记为 not_local，不算异常。
 
 用法：
     python tools/build_manifest.py --manifest 素材清单.csv --output _quality.csv
@@ -28,8 +30,9 @@ except ImportError as exc:  # pragma: no cover
 
 
 META_FIELDS = ["image_id", "file_path", "expression", "angle", "width", "height",
-               "blur_score", "duplicate_of", "source", "license", "status", "notes"]
-QC_FIELDS = ["image_id", "file_path", "qc_status", "width", "height",
+               "blur_score", "duplicate_of", "sha256", "storage", "feishu_url",
+               "source", "license", "status", "notes"]
+QC_FIELDS = ["image_id", "file_path", "storage", "qc_status", "width", "height",
              "blur_score", "duplicate_of", "note"]
 
 
@@ -66,13 +69,19 @@ def check(manifest_path, min_size, blur_threshold, hash_threshold, dedup):
     qc = []
     seen = []  # [(hash, image_id)]
     for r in rows:
+        storage = r.get("storage", "local")
         item = {"image_id": r.get("image_id", ""), "file_path": r.get("file_path", ""),
-                "qc_status": "ok", "width": "", "height": "",
+                "storage": storage, "qc_status": "ok", "width": "", "height": "",
                 "blur_score": "", "duplicate_of": "", "note": ""}
         full = resolve_path(r.get("file_path", ""), manifest_path)
         if not full:
-            item["qc_status"] = "missing_file"
-            item["note"] = "清单路径指向的文件不存在"
+            # 全量图已迁到飞书、本地未下载属正常情况；只有本地样例图缺失才算异常
+            if storage == "feishu":
+                item["qc_status"] = "not_local"
+                item["note"] = "全量图在飞书，本地未下载（用 download_from_feishu.py 拉取后可质检）"
+            else:
+                item["qc_status"] = "missing_file"
+                item["note"] = "清单路径指向的本地文件不存在"
             qc.append(item)
             continue
         try:
@@ -138,9 +147,13 @@ def main():
     stat = Counter(r["qc_status"] for r in qc)
     print("质检完成：共 %d 张 | %s" % (len(qc), dict(stat)))
     print("报告已写入：" + args.output + "（正式清单未被修改）")
-    bad = sum(v for k, v in stat.items() if k != "ok")
+    # not_local（全量图在飞书、本地未下载）属正常，不计入异常
+    bad = sum(v for k, v in stat.items() if k not in ("ok", "not_local"))
     if bad:
         print("提示：qc_status != ok 的 %d 张请人工复核或替换。" % bad)
+    if stat.get("not_local"):
+        print("提示：%d 张全量图在飞书、本地未下载；如需本地质检先运行 download_from_feishu.py。"
+              % stat["not_local"])
     if args.strict and bad:
         sys.exit(1)
 
