@@ -1,0 +1,5 @@
+# B 组技术验证依赖（本机验证版本见 README 第 1 节）
+mediapipe>=0.10.9
+opencv-python>=4.8
+numpy>=1.24
+pillow>=10.0
