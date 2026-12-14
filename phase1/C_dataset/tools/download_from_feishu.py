@@ -15,8 +15,29 @@
 import argparse
 import csv
 import os
+import shutil
 import subprocess
 import sys
+
+
+def find_lark_cli():
+    """定位 lark-cli：优先 PATH，其次 WorkBuddy 默认安装目录，可用环境变量覆盖。"""
+    env = os.environ.get("LARK_CLI", "").strip()
+    if env and os.path.isfile(env):
+        return env
+    found = shutil.which("lark-cli")
+    if found:
+        return found
+    candidates = [
+        os.path.expandvars(r"%USERPROFILE%\.workbuddy\binaries\node\cli-connector-packages\lark-cli.cmd"),
+        os.path.expandvars(r"%USERPROFILE%\.workbuddy\binaries\node\cli-connector-packages\lark-cli"),
+        os.path.expanduser("~/.workbuddy/binaries/node/cli-connector-packages/lark-cli.cmd"),
+        os.path.expanduser("~/.workbuddy/binaries/node/cli-connector-packages/lark-cli"),
+    ]
+    for c in candidates:
+        if os.path.isfile(c):
+            return c
+    return "lark-cli"  # 交给系统 PATH，失败时给出明确提示
 
 
 def file_token_from_url(url):
@@ -62,13 +83,14 @@ def main():
         if os.path.isfile(dst):
             print("  跳过（已存在）：%s" % r["image_id"])
             continue
-        cmd = ["lark-cli", "drive", "+download", "--file-token", token,
+        cli = find_lark_cli()
+        cmd = [cli, "drive", "+download", "--file-token", token,
                "--output", dst, "--as", "user"]
         p = subprocess.run(cmd, capture_output=True, text=True)
         # CLI 的相对路径基于 cwd，若目标不在 cwd 需改用绝对路径；此处 dst 为绝对路径时直接用
         if p.returncode != 0 and not os.path.isfile(dst):
             # 退化为在 out_dir 内用相对文件名下载
-            p = subprocess.run(["lark-cli", "drive", "+download", "--file-token", token,
+            p = subprocess.run([cli, "drive", "+download", "--file-token", token,
                                 "--output", r["image_id"] + ".jpg", "--as", "user"],
                                cwd=out_dir, capture_output=True, text=True)
         if os.path.isfile(dst):

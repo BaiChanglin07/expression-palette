@@ -22,8 +22,30 @@ import argparse
 import csv
 import json
 import os
+import shutil
 import subprocess
 import sys
+
+
+def find_lark_cli():
+    """定位 lark-cli：优先 PATH，其次 WorkBuddy 默认安装目录，可用环境变量覆盖。"""
+    env = os.environ.get("LARK_CLI", "").strip()
+    if env and os.path.isfile(env):
+        return env
+    found = shutil.which("lark-cli")
+    if found:
+        return found
+    candidates = [
+        os.path.expandvars(r"%USERPROFILE%\.workbuddy\binaries\node\cli-connector-packages\lark-cli.cmd"),
+        os.path.expandvars(r"%USERPROFILE%\.workbuddy\binaries\node\cli-connector-packages\lark-cli"),
+        os.path.expanduser("~/.workbuddy/binaries/node/cli-connector-packages/lark-cli.cmd"),
+        os.path.expanduser("~/.workbuddy/binaries/node/cli-connector-packages/lark-cli"),
+    ]
+    for c in candidates:
+        if os.path.isfile(c):
+            return c
+    return "lark-cli"
+
 
 FIELDS = ["image_id", "file_path", "expression", "angle", "width", "height",
           "blur_score", "duplicate_of", "sha256", "storage", "feishu_url",
@@ -31,7 +53,7 @@ FIELDS = ["image_id", "file_path", "expression", "angle", "width", "height",
 
 
 def run_upload(img_path, folder_token, identity):
-    cmd = ["lark-cli", "drive", "+upload",
+    cmd = [find_lark_cli(), "drive", "+upload",
            "--as", identity,
            "--file", img_path,
            "--folder-token", folder_token,
