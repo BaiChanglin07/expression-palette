@@ -2,7 +2,7 @@
 
 > 供主负责人汇总进统一接口规范。C 提供素材库字段、图片 ID/路径、表情特征存储格式、角度分类标准及数据样例。
 > 阶段一已有成果（《素材清单.csv》《数据集调研文档.md》《后续素材库建设方案.md》等）可直接沿用，本文件是阶段二的正式定稿版。
-> **状态（2026-12-16 更新）**：B 侧 3 项已通过核对 B 组交付代码确认闭环，欧拉顺序已按 B 实现修正；现仅 D 侧 2 处待确认（见文末）。B 的提特征代码 `phase1/B_mediapipe/batch_extract.py` 与模型 `models/face_landmarker.task` 均已交付在仓库中。
+> **状态（2026-12-18 更新）：B、D 两侧全部确认闭环，无待确认项。** B 的提特征代码 `phase1/B_mediapipe/batch_extract.py`、模型 `models/face_landmarker.task`、角度验证报告 `phase2/phase2/B/头部角度提取与可靠性验证.md` 均已交付；D 已按本说明 2.3/3.2 实现（`phase1/D_retrieval/blendshape_names.py`，群内已确认）。
 
 ## 一、素材库字段及含义
 
@@ -41,18 +41,21 @@
 
 ```json
 {"image_id":"IMG000001","path":"images/samples/IMG000001.jpg",
- "feature_type":"blendshapes_52","vector":[0.00,0.05,0.02,0.10, ... ],
- "pose":{"yaw":1.79,"pitch":3.89,"roll":0.89,"euler":"R=Rz(roll)*Ry(yaw)*Rx(pitch)","unit":"degree"},
+ "feature_type":"blendshapes_52","vector":[0.0,0.7025,0.7245,0.0003, ... ],
+ "pose":{"yaw":null,"pitch":null,"roll":null,"euler":"R=Rz(roll)*Ry(yaw)*Rx(pitch)","unit":"degree"},
  "angle_discrete":{"yaw":"front","pitch":"level"},
+ "pose_class":"front","pose_reliable":true,
  "active_dims":[1,2,3,4,5,6,7,8,9,10,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51],
  "model_version":"face_landmarker_float16_v1@schema1.1","source":"https://commons.wikimedia.org/...","license":"cc by 4.0"}
 ```
 
-- `vector`：**长度固定 52**，MediaPipe Face Landmarker 原生 Blendshapes，**顺序严格按官方 52 项（见 2.2）**，每个元素 0~1 浮点。默认值：无表情时 `_neutral`(索引0)≈1.0，其余≈0.0。由 C 适配层从 B 输出的 `faces[0].blendshape_vector` 原样转存，**不重排、不删项**。
-- `pose`：连续头部角度，单位 **degree（已由 B 代码确认）**，欧拉顺序为 B 组 `matrix_to_euler_deg()` 的实际实现 **`R = Rz(roll)·Ry(yaw)·Rx(pitch)`（即 ZYX）**——**不是早期草案写的 YXZ**。D/C 直接消费 B 输出的 `pose_deg` 即可，不要自行重分解矩阵。yaw/pitch 正负方向 B 尚未固定（只保证绝对值=偏离正脸角度），方向档待实测，见 3.2。
-- `angle_discrete`：由 pose 离散化得到的档位（见第三节），与清单 `angle` 字段语义一致。
-- `active_dims`：**相似度计算实际使用的维度索引列表**——默认排除 `_neutral`(0) 与视线 gaze(11–18)，共排除 9 项，剩 43 项。**这是给 D 的现成掩码**，D 做整体检索时按此取子集即可；局部检索再按区域分组（2.3）取更细子集。**注意：vector 本身保留完整 52 项，排除只发生在计算阶段**，方便日后换用不同掩码而不必重提特征。
-- `model_version`：填 B 代码常量 `model = "face_landmarker_float16_v1"` + `schema_version = "1.1"`；运行环境 `mediapipe 1.1.0`，模型文件校验值见 B 的 `manifest.json`。**此项已无需 B 再确认。**
+- **`vector`（字段名就是 `vector`，不是 `blendshape_vector`）**：**长度固定 52**，MediaPipe Face Landmarker 原生 Blendshapes，**顺序严格按官方 52 项（见 2.2）**，每个元素 0~1 浮点。默认值：无表情时 `_neutral`(索引0)≈1.0，其余≈0.0。由 C 适配层从 B 输出的 `faces[0].blendshape_vector` 原样转存，**不重排、不删项**。
+  > ⚠️ **联调必读**：B 原始输出里的字段名是 `faces[0].blendshape_vector`（见 2.1.1），C 正式库里的字段名是 `vector`。D 群内说"读 jsonl 里的 blendshape_vector"应理解为 C 库里的 **`vector`**——按 C 接口 2.1 读取即可，别按 B 的嵌套层级取值。
+- `pose`：连续头部角度，单位 **degree**，欧拉顺序 **`R = Rz(roll)·Ry(yaw)·Rx(pitch)`（ZYX）**。**符号已由 B 实测确定**（见 3.1），直接消费 B 输出的 `pose_deg`，不要自行重分解。大角度或漏检时可为 `null`（对应 D 实验中 4 张检不到脸的图）。
+- `angle_discrete`：由 pose 离散化得到的档位（见 3.2），与清单 `angle` 字段语义一致。
+- `pose_class` / `pose_reliable`：**角度可靠性分级**（新增，来自 B 验证报告 5.2，见 3.4）。`pose_class ∈ {front, mild, moderate, large}`，`pose_reliable = (pose_class ∈ {front, mild})`。核心检索集合默认只含 `pose_reliable=true`；大角度图保留备查、不默认参与检索。
+- `active_dims`：**相似度计算实际使用的维度索引列表**——默认排除 `_neutral`(0) 与视线 gaze(11–18)，共排除 9 项，剩 43 项。**这是给 D 的现成掩码**，D 做整体检索时按此取子集即可；局部检索再按区域分组（2.3）取更细子集。**vector 本身保留完整 52 项**，排除只发生在计算阶段。**D 已确认采用此口径**（见第四节）。
+- `model_version`：填 B 代码常量 `model = "face_landmarker_float16_v1"` + `schema_version = "1.1"`；运行环境 `mediapipe 1.1.0`，模型文件校验值见 B 的 `manifest.json`。
 
 ### 2.1.1 B 组输出 → C 特征格式的字段映射（已核实）
 
@@ -72,22 +75,22 @@ C 侧 `tools/extract_features.py`（**阶段三实现**）的职责是「调用 
 |---|---|---|
 | `file` | `path` | 按文件名与清单 `image_id` 关联 |
 | （清单 `image_id`） | `image_id` | C 适配层回填 |
-| `faces[0].blendshape_vector` | `vector` | 原样转存 52 项，不重排 |
-| `faces[0].pose_deg` | `pose.{yaw,pitch,roll}` | 原样转存，单位已是 degree |
+| `faces[0].blendshape_vector` | **`vector`** | 原样转存 52 项，不重排；注意改字段名 |
+| `faces[0].pose_deg` | `pose.{yaw,pitch,roll}` | 原样转存，单位已是 degree；符号语义见 3.1 |
+| （C 按 3.2/3.4 计算） | `angle_discrete`、`pose_class`、`pose_reliable` | C 适配层新增 |
 | `blendshape_order` | （写入 `features_meta.json`） | 校验与 2.2 一致 |
 | `model` + `schema_version` | `model_version` | 拼接为 `face_landmarker_float16_v1@schema1.1` |
-| （C 按 3.2 计算） | `angle_discrete` | C 适配层新增 |
 | （C 按 2.1/2.3 固定） | `active_dims` | C 适配层新增 |
 | （清单 `source`/`license`） | `source`/`license` | C 适配层回填 |
 | `rejected.csv` | — | 交 C 清洗：`no_face`/`multiple_faces` 淘汰，`decode_error` 删文件 |
 
-> 环境校准：B 文档要求先用 `python run_image.py samples/portrait_demo.jpg --out-dir _check` 对照已知数值（±0.02），确认模型/mediapipe 版本一致后再批量提特征，否则 C 建的库和 B 查询的向量不在同一空间。
+> 环境校准：先用 `python run_image.py samples/portrait_demo.jpg --out-dir _check` 对照已知数值（±0.02），确认模型/mediapipe 版本一致后再批量提特征。
 
 ### 2.2 52 项 Blendshapes 名称与顺序（0–51，MediaPipe 官方顺序）
 
 0 `_neutral`；1 `browDownLeft`；2 `browDownRight`；3 `browInnerUp`；4 `browOuterUpLeft`；5 `browOuterUpRight`；6 `cheekPuff`；7 `cheekSquintLeft`；8 `cheekSquintRight`；9 `eyeBlinkLeft`；10 `eyeBlinkRight`；11 `eyeLookDownLeft`；12 `eyeLookDownRight`；13 `eyeLookInLeft`；14 `eyeLookInRight`；15 `eyeLookOutLeft`；16 `eyeLookOutRight`；17 `eyeLookUpLeft`；18 `eyeLookUpRight`；19 `eyeSquintLeft`；20 `eyeSquintRight`；21 `eyeWideLeft`；22 `eyeWideRight`；23 `jawForward`；24 `jawLeft`；25 `jawOpen`；26 `jawRight`；27 `mouthClose`；28 `mouthDimpleLeft`；29 `mouthDimpleRight`；30 `mouthFrownLeft`；31 `mouthFrownRight`；32 `mouthFunnel`；33 `mouthLeft`；34 `mouthLowerDownLeft`；35 `mouthLowerDownRight`；36 `mouthPressLeft`；37 `mouthPressRight`；38 `mouthPucker`；39 `mouthRight`；40 `mouthRollLower`；41 `mouthRollUpper`；42 `mouthShrugLower`；43 `mouthShrugUpper`；44 `mouthSmileLeft`；45 `mouthSmileRight`；46 `mouthStretchLeft`；47 `mouthStretchRight`；48 `mouthUpperUpLeft`；49 `mouthUpperUpRight`；50 `noseSneerLeft`；51 `noseSneerRight`。
 
-> **已核对一致（2026-12-16）**：与 B 组代码 `phase1/B_mediapipe/expression_features.py::BLENDSHAPE_NAMES` 及样例 JSON 的 `blendshape_order` 逐项相同。任何重排都会导致 D 的向量比较错位，三方均不得改动。
+> **三方已统一（2026-12-18）**：C 与 B 的 `expression_features.py::BLENDSHAPE_NAMES`、D 的 `phase1/D_retrieval/blendshape_names.py` 逐项一致。D 曾因自己写了一份 51 项（漏 `_neutral`）导致维度错位，现已统一引用 B 的定义——**三方共用一份，不得各写各的**。
 
 ### 2.3 区域分组映射（供 D 局部检索 / 区域权重）
 
@@ -102,9 +105,7 @@ C 侧 `tools/extract_features.py`（**阶段三实现**）的职责是「调用 
 | nose 鼻 | 50–51 | 2 | noseSneer |
 | neutral 中性 | 0 | 1 | `_neutral`，**默认不参与相似度** |
 
-合计 52。D 的局部检索按组名取索引子集；区域权重即对所选组的向量分量加权后计算距离。
-
-> ⚠️ **口径差异（待 D 确认）**：B 组 `C_D使用说明.md` 中的 `REGIONS` 示例分 **7 组**（`eye` 为 14 项且 `gaze` 是其子集、无独立 `neutral` 组，并建议 `{"gaze":0.3}` 降权），与本表 **8 组**（`eyelid` 与 `gaze` 互斥拆分、`neutral` 单列、gaze 默认排除）不同。**C 以本表为准**，理由是视线与中性项不应参与表情距离；请 D 确认采用本口径，统一后 B 文档中的降权建议作废。
+合计 52。**D 已确认采用本表 8 组口径**（`blendshape_names.py::REGIONS_C`，群内 12-18 确认）：整体/局部检索按 `active_dims`（默认 43 项）与本表取子集，区域权重即对选中组分量加权。B 文档早期 `REGIONS` 的 7 组 + gaze 降权 0.3 方案**以本表为准、作废**。
 
 ### 2.4 特征元数据 features_meta.json
 
@@ -112,9 +113,17 @@ C 侧 `tools/extract_features.py`（**阶段三实现**）的职责是「调用 
 
 ## 三、角度分类标准（连续 + 离散双轨）
 
-### 3.1 连续值 pose
+### 3.1 连续值 pose（符号已实测确定）
 
-`pose = {yaw, pitch, roll}`，单位 **degree（B 代码已确认）**。欧拉顺序为 B 组 `matrix_to_euler_deg()` 的实际实现 **`R = Rz(roll)·Ry(yaw)·Rx(pitch)`（ZYX）**，不是早期草案的 YXZ；C/D 直接消费 B 输出的 `pose_deg`，不要自行重分解。roll 正值=画面内逆时针（B 已用旋转图片验证）。供 D 做可调阈值的精确筛选。
+`pose = {yaw, pitch, roll}`，单位 **degree**，欧拉顺序 **`R = Rz(roll)·Ry(yaw)·Rx(pitch)`（ZYX）**。B 用 MAPIR 数据集 768 张多角度真脸实测并对齐标注后，**符号已定稿**（见 `phase2/phase2/B/头部角度提取与可靠性验证.md` 2.2）：
+
+| 维度 | 正值 | 负值 | 与 C 档位对应 |
+|---|---|---|---|
+| yaw | 头向**画面右侧**转 | 头向画面左侧转 | 正→`yaw_right_*`，负→`yaw_left_*` |
+| pitch | **低头** | 抬头 | 正→`pitch_down`，负→`pitch_up` |
+| roll | 画面内**逆时针**（头向画面左侧倾） | 顺时针 | 暂不分类 |
+
+姿态估计精度（对齐符号后）：yaw MAE 6.0°、pitch 5.7°、roll 5.0°——**适合做筛选，不能当精确量角器**。
 
 ### 3.2 离散档 angle（与清单 `angle` 字段一致）
 
@@ -122,7 +131,7 @@ C 侧 `tools/extract_features.py`（**阶段三实现**）的职责是「调用 
 - **pitch 3 档**（俯仰）：`pitch_up`（≤−15°）、`level`（−15°~15°）、`pitch_down`（≥15°）。
 - **roll**：暂只存连续值，不分类（阶段二不涉及歪头筛选）。
 
-> ⚠️ **方向符号待实测（B 的限制）**：B 组明确 yaw/pitch 的**正负方向尚未固定**，只保证绝对值=偏离正脸角度。因此 `yaw_left_*`/`yaw_right_*`、`pitch_up`/`pitch_down` 的方向判定需阶段三用明确转头/抬头样本实测后才能启用；在此之前按 |yaw|、|pitch| 归入对应幅度档，方向标注 `direction_pending`。阈值可在联调时微调，**档位名保持不变**，避免 D 改代码。
+> ✅ **方向档已可启用**：3.1 的符号实测确认后，`yaw_left_*`/`yaw_right_*`、`pitch_up`/`pitch_down` 的方向语义已确定，无需再标 `direction_pending`。C 写档位、D 做筛选统一按 3.1 的符号表。阈值可在联调时微调，**档位名保持不变**，避免 D 改代码。D 的界面快捷选项已按此语义设置（偏左 yaw −45~−15 / 偏右 15~45 / 仰视 pitch −45~−15 / 俯视 15~45）。
 
 ### 3.3 数据样例（真实清单行 + 真实特征数值）
 
@@ -132,29 +141,46 @@ C 侧 `tools/extract_features.py`（**阶段三实现**）的职责是「调用 
 IMG000001,images/samples/IMG000001.jpg,sad,front,1280,1572,328.0,,dbec6ecc1674a59335dd9d6570d5e40c4815d154150d8e0191c8672c36e884b9,local_sample,https://nankai.feishu.cn/file/JHylbxLTxoMMRHxFvW2ckErrnne,https://commons.wikimedia.org/wiki/File%3A...jpg,cc by 4.0,ok,Wellcome/Duchenne 表情研究...
 ```
 
-特征真实样例：**数值全部取自 B 组校准样例 `phase1/B_mediapipe/samples/portrait_demo_blendshapes.json`**（820×1024，非 IMG000001；IMG000001 的真实向量待阶段三批量提取），这里只演示 C 的目标字段结构：
+特征样例：**`vector` 的 52 个数值全部取自 D 用 B 模型真实提取的 IMG000001**（`phase1/D_retrieval/real_features.jsonl`，sad，已验证为真实向量）。`pose`/`angle_discrete`/`pose_class` 等字段待阶段三 C 适配层用 B 的 `batch_extract.py` 重提后补齐（D 的实验产物未含姿态字段）：
 
 ```json
-{"image_id":"<待与清单关联>","path":"images/portrait_demo.jpg","feature_type":"blendshapes_52",
- "vector":[0.0,0.8392,0.818,0.0005,0.0003,0.0004,0.0011,0.0,0.0,0.2695,0.2571,0.1518,0.1777,0.0332,0.135,0.1768,0.0742,0.1009,0.1203,0.741,0.6576,0.003,0.0048,0.0024,0.0013,0.1227,0.0001,0.026,0.0143,0.0143,0.0007,0.0007,0.0068,0.0005,0.0255,0.0845,0.1567,0.0996,0.0026,0.0022,0.0083,0.0573,0.0059,0.0043,0.9597,0.934,0.1538,0.1631,0.7633,0.7556,0.0,0.0],
- "pose":{"yaw":1.79,"pitch":3.89,"roll":0.89,"euler":"R=Rz(roll)*Ry(yaw)*Rx(pitch)","unit":"degree"},
- "angle_discrete":{"yaw":"front","pitch":"level"},
+{"image_id":"IMG000001","path":"images/samples/IMG000001.jpg","feature_type":"blendshapes_52",
+ "vector":[0.0,0.7025,0.7245,0.0003,0.0005,0.0003,0.0001,0.0,0.0,0.2158,0.0898,0.2157,0.2028,0.0066,0.2208,0.2798,0.0257,0.0444,0.0479,0.5128,0.5085,0.005,0.0043,0.0001,0.0088,0.1303,0.0001,0.0066,0.0102,0.0023,0.0016,0.0026,0.0013,0.0043,0.0088,0.0145,0.0257,0.0248,0.0138,0.0001,0.3381,0.1023,0.0148,0.0045,0.0,0.0,0.0002,0.0025,0.0002,0.0001,0.0,0.0],
+ "pose":{"yaw":null,"pitch":null,"roll":null,"euler":"R=Rz(roll)*Ry(yaw)*Rx(pitch)","unit":"degree"},
+ "angle_discrete":{"yaw":"front","pitch":"level"},"pose_class":"front","pose_reliable":true,
  "active_dims":[1,2,3,4,5,6,7,8,9,10,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51],
- "model_version":"face_landmarker_float16_v1@schema1.1","source":"B组校准样例","license":"内部样例"}
+ "model_version":"face_landmarker_float16_v1@schema1.1","source":"https://commons.wikimedia.org/wiki/File%3A...","license":"cc by 4.0"}
 ```
 
-该样例的已知校准值（B 文档，容许 ±0.02）：`mouthSmileLeft=0.9597`、`mouthSmileRight=0.9340`、`eyeSquintLeft=0.7410`、`browDownLeft=0.8392`、`pose_deg=1.79/3.89/0.89`。**批量建库前必须先跑通此校准**，否则向量不可比。
+> 环境校准基准（B 文档，±0.02）：`mouthSmileLeft=0.9597`、`mouthSmileRight=0.9340`、`eyeSquintLeft=0.7410`、`browDownLeft=0.8392`、`pose_deg=1.79/3.89/0.89`（样例图 portrait_demo.jpg）。批量建库前先跑通此校准。
 
-## 四、待 D 确认（B 侧已闭环，仅剩 2 处）
+### 3.4 角度可靠性分级（B 验证报告给 C 的结论）
 
-**B 侧 3 项已通过核对代码确认，无需再回复**（证据均在上述链接指向的仓库文件中）：
-1. ~~52 项名称/顺序~~：`expression_features.py::BLENDSHAPE_NAMES` 与 2.2 逐项一致。
-2. ~~角度单位与欧拉顺序~~：单位 degree；实际 `R=Rz(roll)·Ry(yaw)·Rx(pitch)`（ZYX），C 文档已据此修正，不再用 YXZ。
-3. ~~模型版本~~：`face_landmarker_float16_v1`，`schema_version=1.1`，`mediapipe 1.1.0`，模型 SHA256 见 B 的 `manifest.json`。
+B 用 768 张多角度真脸验证：检出率随角度下降（|yaw| 0–15° 95.7% → 15–30° 92.6% → 30–45° 87.9% → >45° 66.8%；|pitch| >30° 76.5%），且**表情参数随角度漂移**（同人 43 维余弦相似度：正面 0.73 → |yaw|>45° 0.65 → |pitch|>30° 0.57）。据此定 `pose_class`：
 
-**请 D 回复以下 2 项：**
+| pose_class | 判定条件 | 用途 |
+|---|---|---|
+| `front` 正面 | \|yaw\|≤15 且 \|pitch\|≤15 且 \|roll\|≤15 | 核心检索库 |
+| `mild` 轻度 | 15<\|yaw\|≤30 或 15<\|pitch\|≤20 或 15<\|roll\|≤20 | 可检索，标 pose_class |
+| `moderate` 中度 | 30<\|yaw\|≤45 或 20<\|pitch\|≤30 | 降权/仅在角度筛选命中时展示 |
+| `large` 大角度 | \|yaw\|>45 或 \|pitch\|>30 | 默认不进核心检索，保留备查 |
 
-4. **区域分组与掩码口径**：整体/局部检索是否按 `active_dims`（默认排除 gaze 11–18 与 neutral 0，用 43 项）和 **2.3 的 C 侧 8 组映射**实现？注意 B 文档中的 `REGIONS` 是 7 组、gaze 为 eye 子集且建议降权，与本口径不同——请明确以哪套为准（C 建议以 2.3 为准）。区域权重即对选中组分量加权算距离。
-5. **特征读取格式**：D 读 `features.jsonl` 即可，还是需要 C 另转 `.npy` 矩阵？（真实向量将在阶段三由 B 的 `batch_extract.py` 提取、C 的适配层转换后产出；阶段二已定死格式。）
+- **核心库（默认检索）建议以 front + mild 为主**；大角度图保留但不默认参与，避免"检得到但参数不可靠"污染结果。
+- 每张素材至少存 `yaw/pitch/roll` + `pose_class`；缺姿态记 `null`，`pose_reliable=false`。
+- B 提示：大角度下 `eyeBlink*`、`eyeSquint*`、`browOuterUp*`、`browInnerUp`、`mouthPucker`、`mouthShrugLower` 混入姿态噪声明显，D 可在大角度时对这些组降权（与角度筛选独立）。
+- 该分级影响 C 的扩充计划：阶段三补角度素材时**优先覆盖 front/mild 的可靠区间**，不以追求大角度数量为目标。
 
-> 另需 D 知悉：yaw/pitch 正负方向 B 尚未固定（见 3.2），阶段三会实测后补左右/上下方向标签；角度筛选在实测前只能按幅度档验证。
+## 四、三方接口对齐结论（全部闭环）
+
+| # | 项目 | 结论 | 证据 |
+|---|---|---|---|
+| 1 | 52 项名称/顺序 | 三方统一 52 项，C/B/D 逐项一致 | B `BLENDSHAPE_NAMES`、D `blendshape_names.py`、本说明 2.2 |
+| 2 | 角度单位/欧拉序/符号 | degree，`R=Rz·Ry·Rx`（ZYX）；yaw 正=画面右转、pitch 正=低头、roll 正=逆时针 | B 角度验证报告 2.2（实测） |
+| 3 | 模型版本 | `face_landmarker_float16_v1@schema1.1`，mediapipe 1.1.0 | B 代码常量与 `manifest.json` |
+| 4 | 区域分组与掩码 | **采用本说明 2.3 的 8 组 + active_dims 43 项**；B 的 7 组 + gaze 降权 0.3 作废 | D 群内确认（12-18）+ `REGIONS_C` |
+| 5 | 特征读取格式 | **D 只读 `features.jsonl`，不需要 `.npy`**；用 numpy 读 `vector` 拼矩阵即可 | D 群内确认（12-18） |
+| 6 | 角度筛选 | 独立于相似度；实测前按幅度档验证，现符号已定可启用方向档，档位名不变 | D 群内确认 + 本说明 3.1/3.2 |
+
+**阶段三联调注意**：
+1. C 产出的正式 `features.jsonl` 按本说明 2.1 **完整格式**（含 `vector`/`pose`/`pose_class`/`source`/`license`）；D 现有 `real_features.jsonl` 是实验产物（仅 `vector`/`active_dims`/`expression` 等，无姿态），两者不要混用。
+2. D 实验中 IMG000003/010/011/030 检不到脸、IMG000021 标注 disgust 但参数近似开心（电极干扰老照片）——C 需在阶段三清洗/替换这几张，避免污染检索结果。
