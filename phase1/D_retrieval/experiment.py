@@ -1,162 +1,168 @@
 # -*- coding: utf-8 -*-
 """
-第一阶段检索实验：生成模拟表情数据，跑 5 组检索实验，输出实验结果文档。
+检索实验 v2：用 C 的真实图片 + B 提取的真实表情参数，完成 5 组检索实验。
 
-说明：
-    真实图片和 B 的 MediaPipe 提取代码尚未到位，本脚本先用模拟的 52 维
-    Blendshapes 向量验证算法可行性（老师安排里允许的过渡方案）。
-    B、C 数据到位后，把 build_mock_library() 换成读取真实数据即可，
-    检索算法 search.py / similarity.py 不用改。
+数据：real_data/real_features.jsonl（由 extract_real_features.py 生成，mediapipe 1.1.0）
+维度：按 C 接口 active_dims，排除 _neutral(0) 与 gaze(11-18)，用 43 项
+输出：实验结果.md（文字表格）+ 实验结果.html（带真实图片的直观结果页）
 
-运行：python experiment.py
+运行：
+    python extract_real_features.py   # 首次，或数据更新时
+    python experiment.py
 """
 
-import random
+import json
+from pathlib import Path
+
 from similarity import cosine_similarity, euclidean_distance
 from search import search
+from blendshape_names import BLENDSHAPE_NAMES, ACTIVE_DIMS, REGIONS_C
 
-# MediaPipe Face Landmarker 输出的 52 项 Blendshapes 标准名称（顺序需与 B 统一）
-BLENDSHAPE_NAMES = [
-    "browDownLeft", "browDownRight", "browInnerUp", "browOuterUpLeft", "browOuterUpRight",
-    "cheekPuff", "cheekSquintLeft", "cheekSquintRight",
-    "eyeBlinkLeft", "eyeBlinkRight", "eyeLookDownLeft", "eyeLookDownRight",
-    "eyeLookInLeft", "eyeLookInRight", "eyeLookOutLeft", "eyeLookOutRight",
-    "eyeLookUpLeft", "eyeLookUpRight", "eyeSquintLeft", "eyeSquintRight",
-    "eyeWideLeft", "eyeWideRight", "jawForward", "jawLeft", "jawOpen", "jawRight",
-    "mouthClose", "mouthDimpleLeft", "mouthDimpleRight", "mouthFrownLeft", "mouthFrownRight",
-    "mouthFunnel", "mouthLeft", "mouthLowerDownLeft", "mouthLowerDownRight",
-    "mouthPressLeft", "mouthPressRight", "mouthPucker", "mouthRight",
-    "mouthRollLower", "mouthRollUpper", "mouthShrugLower", "mouthShrugUpper",
-    "mouthSmileLeft", "mouthSmileRight", "mouthStretchLeft", "mouthStretchRight",
-    "mouthUpperUpLeft", "mouthUpperUpRight", "noseSneerLeft", "noseSneerRight",
-]
-IDX = {name: i for i, name in enumerate(BLENDSHAPE_NAMES)}
+BASE = Path(__file__).resolve().parent
+FEATURES = BASE / "real_features.jsonl"
 
-# 每种表情的"典型激活模式"：哪些维度高、高多少
-EXPRESSION_PATTERN = {
-    "happy": {
-        "mouthSmileLeft": 0.9, "mouthSmileRight": 0.9,
-        "cheekSquintLeft": 0.6, "cheekSquintRight": 0.6,
-        "eyeSquintLeft": 0.3, "eyeSquintRight": 0.3,
-    },
-    "sad": {
-        "mouthFrownLeft": 0.8, "mouthFrownRight": 0.8,
-        "browInnerUp": 0.7, "eyeBlinkLeft": 0.3, "eyeBlinkRight": 0.3,
-    },
-    "angry": {
-        "browDownLeft": 0.9, "browDownRight": 0.9,
-        "noseSneerLeft": 0.6, "noseSneerRight": 0.6,
-        "mouthFrownLeft": 0.5, "mouthFrownRight": 0.5,
-    },
-    "surprise": {
-        "jawOpen": 0.9, "eyeWideLeft": 0.8, "eyeWideRight": 0.8,
-        "browInnerUp": 0.6,
-    },
-    "neutral": {},  # 所有维度都接近 0
+EXP_CN = {
+    "happy": "开心", "smile": "微笑", "sad": "悲伤", "angry": "生气",
+    "surprise": "惊讶", "surprised": "惊讶", "fear": "恐惧",
+    "neutral": "平静", "thinking": "思考", "contempt": "轻蔑", "disgust": "厌恶",
 }
 
-EXP_CN = {"happy": "开心", "sad": "悲伤", "angry": "生气", "surprise": "惊讶", "neutral": "平静"}
+
+def load_library():
+    recs = [json.loads(line) for line in FEATURES.read_text(encoding="utf-8").splitlines()]
+    return [{
+        "image_id": r["image_id"],
+        "path": r["path"],
+        "label": r["expression"],
+        "expression": r["expression"],
+        "vector": r["vector"],
+    } for r in recs]
 
 
-def build_mock_library():
-    """生成 6 个人 × 5 种表情 = 30 张模拟图片的表情向量。"""
-    rng = random.Random(20261214)  # 固定种子，保证结果可复现
-    # 每个人的"个人偏置"：表情习惯不同，模拟个体差异
-    person_bias = {
-        p: [rng.uniform(-0.04, 0.04) for _ in range(52)]
-        for p in range(1, 7)
-    }
-
-    library = []
-    for person in range(1, 7):
-        for exp in ["happy", "sad", "angry", "surprise", "neutral"]:
-            vec = [0.0] * 52
-            for name, strength in EXPRESSION_PATTERN[exp].items():
-                vec[IDX[name]] = strength
-            # 叠加个人偏置 + 轻微随机噪声，再裁剪到 0~1
-            for i in range(52):
-                vec[i] = max(0.0, min(1.0, vec[i] + person_bias[person][i]
-                                      + rng.uniform(-0.03, 0.03)))
-            library.append({
-                "path": "mock/person%d_%s.jpg" % (person, exp),
-                "vector": [round(x, 3) for x in vec],
-                "label": exp,
-                "person": person,
-            })
-    return library
+def cn(expr):
+    return EXP_CN.get(expr, expr)
 
 
-def find(library, path):
-    return next(item for item in library if item["path"] == path)
-
-
-def fmt_rows(results):
-    """把检索结果格式化成 Markdown 表格行。"""
-    lines = ["| 排名 | 图片 | 真实表情 | 相似度 |", "|---|---|---|---|"]
+def md_table(results):
+    lines = ["| 排名 | 图片 | 标注表情 | 相似度 |", "|---|---|---|---|"]
     for rank, r in enumerate(results, 1):
         lines.append("| %d | %s | %s | %.4f |" % (
-            rank, r["path"].split("/")[-1], EXP_CN.get(r["label"], r["label"]), r["score"]))
+            rank, r["image_id"] + ".jpg", cn(r["label"]), r["score"]))
     return "\n".join(lines)
 
 
+def html_cards(groups):
+    parts = []
+    for sub, results in groups:
+        parts.append('<div class="group"><h3>%s</h3><div class="row">' % sub)
+        for r in results:
+            parts.append(
+                '<div class="card"><img src="%s" alt="%s">'
+                '<div class="cap">%s<br><span>%s · %.4f</span></div></div>'
+                % ("../C_dataset/images/samples/" + r["image_id"] + ".jpg",
+                   r["image_id"], r["image_id"], cn(r["label"]), r["score"]))
+        parts.append("</div></div>")
+    return "\n".join(parts)
+
+
 def main():
-    lib = build_mock_library()
-    out = []
-    out.append("# 第一阶段检索实验结果\n")
-    out.append("> 数据来源：6 人 × 5 种表情 = 30 张模拟表情向量（52 维 Blendshapes）。\n")
-    out.append("> 说明：B 的 MediaPipe 提取代码和 C 的真实图片尚未到位，按老师安排先用模拟数据验证算法。\n")
-    out.append("> 结果由 `python experiment.py` 自动生成，固定随机种子，可复现。\n")
+    lib = load_library()
+    by_id = {r["image_id"]: r for r in lib}
+    experiments = []   # (标题, 说明, [(子标题, results)])
 
-    # 实验 1：基础检索 —— 库内一张笑脸，验证能不能返回笑脸
-    q = find(lib, "mock/person1_happy.jpg")
-    res = search(q["vector"], lib, top_k=5, method="cosine")
-    out.append("\n## 实验 1：基础检索（笑脸）\n")
-    out.append("查询：`person1_happy.jpg`（开心）。**排除查询图本身**，看返回的是不是同类表情。\n")
-    out.append(fmt_rows(search(q["vector"], lib, top_k=5, method="cosine",
-                               exclude=q["path"])) + "\n")
+    # 实验 1：基础检索
+    q = by_id["IMG000013"]
+    experiments.append((
+        "实验 1：基础检索（开心图）",
+        "查询 IMG000013（标注 happy），排除自身，用 43 维 active_dims 检索，验证能否召回同类表情。",
+        [("Top 5 相似图片", search(q["vector"], lib, top_k=5, method="cosine",
+                                exclude=q["path"], dims=ACTIVE_DIMS))]))
 
-    # 实验 2：跨人物开心匹配 —— 老师第 4 条要求
-    q = find(lib, "mock/person2_happy.jpg")
-    out.append("\n## 实验 2：跨人物匹配 —— 开心\n")
-    out.append("查询：**人物 2** 的笑脸，排除本人所有图片，看能否召回**其他人**的笑脸。\n")
-    others = [x for x in lib if x["person"] != 2]
-    out.append(fmt_rows(search(q["vector"], others, top_k=5, method="cosine")) + "\n")
+    # 实验 2：跨人物同表情 —— 老师第 4 条
+    q = by_id["IMG000006"]
+    experiments.append((
+        "实验 2：跨人物同表情匹配（开心）",
+        "查询 IMG000006（标注 happy），看能否召回另一张开心图 IMG000013——不靠检索原图证明有效。",
+        [("Top 5 相似图片", search(q["vector"], lib, top_k=5, method="cosine",
+                                exclude=q["path"], dims=ACTIVE_DIMS))]))
 
-    # 实验 3：跨人物生气匹配
-    q = find(lib, "mock/person4_angry.jpg")
-    out.append("\n## 实验 3：跨人物匹配 —— 生气\n")
-    out.append("查询：**人物 4** 的生气表情，排除本人，验证负面表情也能跨人物匹配。\n")
-    others = [x for x in lib if x["person"] != 4]
-    out.append(fmt_rows(search(q["vector"], others, top_k=5, method="cosine")) + "\n")
+    # 实验 3：跨人物负面表情
+    q = by_id["IMG000017"]
+    experiments.append((
+        "实验 3：跨人物负面表情匹配（生气）",
+        "查询 IMG000017（标注 angry），看能否召回另一张生气图 IMG000015。",
+        [("Top 5 相似图片", search(q["vector"], lib, top_k=5, method="cosine",
+                                exclude=q["path"], dims=ACTIVE_DIMS))]))
 
-    # 实验 4：相近表情区分 —— 惊讶 vs 其他
-    q = find(lib, "mock/person3_surprise.jpg")
-    out.append("\n## 实验 4：相近/易混表情区分 —— 惊讶\n")
-    out.append("查询：惊讶表情。看嘴部张开的「惊讶」能否与「开心」「平静」区分开。\n")
-    out.append(fmt_rows(search(q["vector"], lib, top_k=5, method="cosine",
-                               exclude=q["path"])) + "\n")
+    # 实验 4：平静表情的干扰分析
+    q = by_id["IMG000005"]
+    experiments.append((
+        "实验 4：平静表情的检索表现",
+        "查询 IMG000005（标注 neutral），观察平静表情容易被哪些表情干扰。",
+        [("Top 5 相似图片", search(q["vector"], lib, top_k=5, method="cosine",
+                                exclude=q["path"], dims=ACTIVE_DIMS))]))
 
-    # 实验 5：余弦 vs 欧氏 对比
-    q = find(lib, "mock/person5_happy.jpg")
-    out.append("\n## 实验 5：余弦相似度 vs 欧氏距离 对比\n")
-    out.append("查询：`person5_happy.jpg`（开心），排除本人。\n")
-    others = [x for x in lib if x["person"] != 5]
-    out.append("**余弦相似度（越大越像）**\n")
-    out.append(fmt_rows(search(q["vector"], others, top_k=5, method="cosine")) + "\n")
-    out.append("**欧氏距离（越小越像）**\n")
-    out.append(fmt_rows(search(q["vector"], others, top_k=5, method="euclidean")) + "\n")
+    # 实验 5：余弦 vs 欧氏
+    q = by_id["IMG000006"]
+    others = [r for r in lib if r["image_id"] != "IMG000006"]
+    experiments.append((
+        "实验 5：余弦相似度 vs 欧氏距离",
+        "同一张查询图 IMG000006，两种方法各取 Top 5，对比排序差异。",
+        [("余弦相似度（越大越像）", search(q["vector"], others, top_k=5,
+                                       method="cosine", dims=ACTIVE_DIMS)),
+         ("欧氏距离（越小越像）", search(q["vector"], others, top_k=5,
+                                     method="euclidean", dims=ACTIVE_DIMS))]))
 
-    out.append("\n---\n")
-    out.append("## 两种算法对比小结\n")
-    out.append("- 余弦相似度聚焦「表情类型是否一致」，忽略强度差异，适合「找同类灵感」。\n")
-    out.append("- 欧氏距离看重绝对数值，强度不同会拉大距离，可辅助判断「表情强弱」。\n")
+    # 写 Markdown
+    md = ["# 第一阶段检索实验结果（真实数据版）\n",
+          "> 数据：C 提供 19 张真实表情图，其中 15 张成功检测人脸并提取特征；"
+          "mediapipe 1.1.0 + 模型 face_landmarker_float16_v1（与 B 一致）。\n",
+          "> 维度：C 接口 active_dims，排除 `_neutral`(0) 与视线 gaze(11–18)，用 43 项。\n",
+          "> 生成：`python experiment.py`（先跑 extract_real_features.py）。\n"]
+    for title, desc, groups in experiments:
+        md.append("\n## %s\n" % title)
+        md.append(desc + "\n")
+        for sub, res in groups:
+            md.append("**%s**\n" % sub)
+            md.append(md_table(res) + "\n")
+    (BASE / "实验结果.md").write_text("\n".join(md), encoding="utf-8")
 
-    text = "\n".join(out)
-    with open("实验结果.md", "w", encoding="utf-8") as f:
-        f.write(text)
-    print("实验完成，结果已写入 实验结果.md\n")
-    print("=" * 50)
-    print(text)
+    # 写 HTML（带真实图片）
+    body = []
+    for title, desc, groups in experiments:
+        body.append('<section><h2>%s</h2><p class="desc">%s</p>%s</section>'
+                    % (title, desc, html_cards(groups)))
+    html = """<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>第一阶段检索实验结果（真实数据）</title>
+<style>
+body{font-family:"Microsoft YaHei",sans-serif;margin:0;padding:24px;background:#f7f8fa;color:#222}
+h1{font-size:22px}h2{font-size:17px;margin:28px 0 6px}
+.desc{color:#555;font-size:13px;margin:0 0 12px}
+section{background:#fff;border-radius:10px;padding:16px 20px;margin-bottom:18px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.group h3{font-size:13px;color:#666;font-weight:500;margin:14px 0 8px}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.card{width:140px;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;background:#fff}
+.card img{width:100%;height:150px;object-fit:cover;display:block}
+.cap{padding:6px 8px;font-size:12px;line-height:1.5}
+.cap span{color:#888;font-size:11px}
+.note{background:#fff8e6;border-left:4px solid #f0a500;padding:10px 14px;border-radius:4px;font-size:13px;color:#664}
+</style></head><body>
+<h1>第一阶段检索实验结果（真实数据版）</h1>
+<div class="note">数据：C 的真实表情图 15 张（19 张中 4 张 MediaPipe 未检测到人脸）；
+mediapipe 1.1.0，模型 face_landmarker_float16_v1，与 B 一致；
+检索用 43 维 active_dims（排除 _neutral 与 gaze）。</div>
+__BODY__
+</body></html>""".replace("__BODY__", "\n".join(body))
+    (BASE / "实验结果.html").write_text(html, encoding="utf-8")
+
+    print("实验完成，已生成 实验结果.md 和 实验结果.html\n")
+    for title, desc, groups in experiments:
+        print("=" * 60)
+        print(title)
+        for sub, res in groups:
+            print("  " + sub)
+            for r in res:
+                print("    %-12s %-6s %.4f" % (r["image_id"], cn(r["label"]), r["score"]))
 
 
 if __name__ == "__main__":

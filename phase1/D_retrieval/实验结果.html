@@ -1,0 +1,62 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>第一阶段检索实验结果（真实数据）</title>
+<style>
+body{font-family:"Microsoft YaHei",sans-serif;margin:0;padding:24px;background:#f7f8fa;color:#222}
+h1{font-size:22px}h2{font-size:17px;margin:28px 0 6px}
+.desc{color:#555;font-size:13px;margin:0 0 12px}
+section{background:#fff;border-radius:10px;padding:16px 20px;margin-bottom:18px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.group h3{font-size:13px;color:#666;font-weight:500;margin:14px 0 8px}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.card{width:140px;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;background:#fff}
+.card img{width:100%;height:150px;object-fit:cover;display:block}
+.cap{padding:6px 8px;font-size:12px;line-height:1.5}
+.cap span{color:#888;font-size:11px}
+.note{background:#fff8e6;border-left:4px solid #f0a500;padding:10px 14px;border-radius:4px;font-size:13px;color:#664}
+</style></head><body>
+<h1>第一阶段检索实验结果（真实数据版）</h1>
+<div class="note">数据：C 的真实表情图 15 张（19 张中 4 张 MediaPipe 未检测到人脸）；
+mediapipe 1.1.0，模型 face_landmarker_float16_v1，与 B 一致；
+检索用 43 维 active_dims（排除 _neutral 与 gaze）。</div>
+<section><h2>实验 1：基础检索（开心图）</h2><p class="desc">查询 IMG000013（标注 happy），排除自身，用 43 维 active_dims 检索，验证能否召回同类表情。</p><div class="group"><h3>Top 5 相似图片</h3><div class="row">
+<div class="card"><img src="../C_dataset/images/samples/IMG000021.jpg" alt="IMG000021"><div class="cap">IMG000021<br><span>厌恶 · 0.9397</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000008.jpg" alt="IMG000008"><div class="cap">IMG000008<br><span>平静 · 0.7816</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000026.jpg" alt="IMG000026"><div class="cap">IMG000026<br><span>厌恶 · 0.7531</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000001.jpg" alt="IMG000001"><div class="cap">IMG000001<br><span>悲伤 · 0.7499</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000006.jpg" alt="IMG000006"><div class="cap">IMG000006<br><span>开心 · 0.7119</span></div></div>
+</div></div></section>
+<section><h2>实验 2：跨人物同表情匹配（开心）</h2><p class="desc">查询 IMG000006（标注 happy），看能否召回另一张开心图 IMG000013——不靠检索原图证明有效。</p><div class="group"><h3>Top 5 相似图片</h3><div class="row">
+<div class="card"><img src="../C_dataset/images/samples/IMG000021.jpg" alt="IMG000021"><div class="cap">IMG000021<br><span>厌恶 · 0.7423</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000013.jpg" alt="IMG000013"><div class="cap">IMG000013<br><span>开心 · 0.7119</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000077.jpg" alt="IMG000077"><div class="cap">IMG000077<br><span>轻蔑 · 0.3923</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000002.jpg" alt="IMG000002"><div class="cap">IMG000002<br><span>思考 · 0.3340</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000009.jpg" alt="IMG000009"><div class="cap">IMG000009<br><span>轻蔑 · 0.3093</span></div></div>
+</div></div></section>
+<section><h2>实验 3：跨人物负面表情匹配（生气）</h2><p class="desc">查询 IMG000017（标注 angry），看能否召回另一张生气图 IMG000015。</p><div class="group"><h3>Top 5 相似图片</h3><div class="row">
+<div class="card"><img src="../C_dataset/images/samples/IMG000007.jpg" alt="IMG000007"><div class="cap">IMG000007<br><span>思考 · 0.7849</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000015.jpg" alt="IMG000015"><div class="cap">IMG000015<br><span>生气 · 0.6808</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000008.jpg" alt="IMG000008"><div class="cap">IMG000008<br><span>平静 · 0.6270</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000001.jpg" alt="IMG000001"><div class="cap">IMG000001<br><span>悲伤 · 0.6172</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000026.jpg" alt="IMG000026"><div class="cap">IMG000026<br><span>厌恶 · 0.5880</span></div></div>
+</div></div></section>
+<section><h2>实验 4：平静表情的检索表现</h2><p class="desc">查询 IMG000005（标注 neutral），观察平静表情容易被哪些表情干扰。</p><div class="group"><h3>Top 5 相似图片</h3><div class="row">
+<div class="card"><img src="../C_dataset/images/samples/IMG000001.jpg" alt="IMG000001"><div class="cap">IMG000001<br><span>悲伤 · 0.8494</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000008.jpg" alt="IMG000008"><div class="cap">IMG000008<br><span>平静 · 0.8303</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000026.jpg" alt="IMG000026"><div class="cap">IMG000026<br><span>厌恶 · 0.8078</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000015.jpg" alt="IMG000015"><div class="cap">IMG000015<br><span>生气 · 0.7728</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000009.jpg" alt="IMG000009"><div class="cap">IMG000009<br><span>轻蔑 · 0.7312</span></div></div>
+</div></div></section>
+<section><h2>实验 5：余弦相似度 vs 欧氏距离</h2><p class="desc">同一张查询图 IMG000006，两种方法各取 Top 5，对比排序差异。</p><div class="group"><h3>余弦相似度（越大越像）</h3><div class="row">
+<div class="card"><img src="../C_dataset/images/samples/IMG000021.jpg" alt="IMG000021"><div class="cap">IMG000021<br><span>厌恶 · 0.7423</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000013.jpg" alt="IMG000013"><div class="cap">IMG000013<br><span>开心 · 0.7119</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000077.jpg" alt="IMG000077"><div class="cap">IMG000077<br><span>轻蔑 · 0.3923</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000002.jpg" alt="IMG000002"><div class="cap">IMG000002<br><span>思考 · 0.3340</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000009.jpg" alt="IMG000009"><div class="cap">IMG000009<br><span>轻蔑 · 0.3093</span></div></div>
+</div></div>
+<div class="group"><h3>欧氏距离（越小越像）</h3><div class="row">
+<div class="card"><img src="../C_dataset/images/samples/IMG000002.jpg" alt="IMG000002"><div class="cap">IMG000002<br><span>思考 · 1.0420</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000009.jpg" alt="IMG000009"><div class="cap">IMG000009<br><span>轻蔑 · 1.1308</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000017.jpg" alt="IMG000017"><div class="cap">IMG000017<br><span>生气 · 1.1952</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000068.jpg" alt="IMG000068"><div class="cap">IMG000068<br><span>微笑 · 1.2459</span></div></div>
+<div class="card"><img src="../C_dataset/images/samples/IMG000021.jpg" alt="IMG000021"><div class="cap">IMG000021<br><span>厌恶 · 1.2703</span></div></div>
+</div></div></section>
+</body></html>
