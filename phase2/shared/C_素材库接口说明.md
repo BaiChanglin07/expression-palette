@@ -40,9 +40,9 @@
 ### 2.1 features.jsonl（权威源，每行一张图）
 
 ```json
-{"image_id":"IMG000001","path":"images/samples/IMG000001.jpg",
+{"image_id":"IMG000001","path":"images/IMG000001.jpg",
  "feature_type":"blendshapes_52","vector":[0.0,0.7025,0.7245,0.0003, ... ],
- "pose":{"yaw":null,"pitch":null,"roll":null,"euler":"R=Rz(roll)*Ry(yaw)*Rx(pitch)","unit":"degree"},
+ "pose":{"yaw":-1.3,"pitch":-11.9,"roll":1.1,"euler":"R=Rz(roll)*Ry(yaw)*Rx(pitch)","unit":"degree"},
  "angle_discrete":{"yaw":"front","pitch":"level"},
  "pose_class":"front","pose_reliable":true,
  "active_dims":[1,2,3,4,5,6,7,8,9,10,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51],
@@ -69,7 +69,7 @@ B 已交付的 `phase1/B_mediapipe/batch_extract.py` 直接产出 `features.csv`
            "bbox_normalized":{...},"pose_deg":{"yaw":1.79,"pitch":3.89,"roll":0.89}}]}
 ```
 
-C 侧 `tools/extract_features.py`（**阶段三实现**）的职责是「调用 B 工具 + 适配」，不是从零调模型：
+C 侧 `tools/extract_features.py`（**已实现，2026-12-19**；已用 14 张真实样例联调跑通，产物见 `phase1/C_dataset/images/dev_sample/`）的职责是「调用 B 工具 + 适配」，不是从零调模型：
 
 | B 输出字段 | → C features.jsonl 字段 | 处理 |
 |---|---|---|
@@ -141,15 +141,15 @@ C 侧 `tools/extract_features.py`（**阶段三实现**）的职责是「调用 
 IMG000001,images/samples/IMG000001.jpg,sad,front,1280,1572,328.0,,dbec6ecc1674a59335dd9d6570d5e40c4815d154150d8e0191c8672c36e884b9,local_sample,https://nankai.feishu.cn/file/JHylbxLTxoMMRHxFvW2ckErrnne,https://commons.wikimedia.org/wiki/File%3A...jpg,cc by 4.0,ok,Wellcome/Duchenne 表情研究...
 ```
 
-特征样例：**`vector` 的 52 个数值全部取自 D 用 B 模型真实提取的 IMG000001**（`phase1/D_retrieval/real_features.jsonl`，sad，已验证为真实向量）。`pose`/`angle_discrete`/`pose_class` 等字段待阶段三 C 适配层用 B 的 `batch_extract.py` 重提后补齐（D 的实验产物未含姿态字段）：
+特征样例（**全部字段为真实值**，取自 C 联调包 `phase1/C_dataset/images/dev_sample/features.jsonl` 的 IMG000001，由 C 适配层用 B 模型真实重提，2026-12-19；`vector` 与 D 实验产物逐项一致，`pose` 为 D 产物所缺、本次补齐）：
 
 ```json
-{"image_id":"IMG000001","path":"images/samples/IMG000001.jpg","feature_type":"blendshapes_52",
+{"image_id":"IMG000001","path":"images/IMG000001.jpg","feature_type":"blendshapes_52",
  "vector":[0.0,0.7025,0.7245,0.0003,0.0005,0.0003,0.0001,0.0,0.0,0.2158,0.0898,0.2157,0.2028,0.0066,0.2208,0.2798,0.0257,0.0444,0.0479,0.5128,0.5085,0.005,0.0043,0.0001,0.0088,0.1303,0.0001,0.0066,0.0102,0.0023,0.0016,0.0026,0.0013,0.0043,0.0088,0.0145,0.0257,0.0248,0.0138,0.0001,0.3381,0.1023,0.0148,0.0045,0.0,0.0,0.0002,0.0025,0.0002,0.0001,0.0,0.0],
- "pose":{"yaw":null,"pitch":null,"roll":null,"euler":"R=Rz(roll)*Ry(yaw)*Rx(pitch)","unit":"degree"},
+ "pose":{"yaw":-1.3,"pitch":-11.9,"roll":1.1,"euler":"R=Rz(roll)*Ry(yaw)*Rx(pitch)","unit":"degree"},
  "angle_discrete":{"yaw":"front","pitch":"level"},"pose_class":"front","pose_reliable":true,
  "active_dims":[1,2,3,4,5,6,7,8,9,10,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51],
- "model_version":"face_landmarker_float16_v1@schema1.1","source":"https://commons.wikimedia.org/wiki/File%3A...","license":"cc by 4.0"}
+ "model_version":"face_landmarker_float16_v1@schema1.1","expression":"sad","source":"https://commons.wikimedia.org/wiki/File%3A...","license":"cc by 4.0"}
 ```
 
 > 环境校准基准（B 文档，±0.02）：`mouthSmileLeft=0.9597`、`mouthSmileRight=0.9340`、`eyeSquintLeft=0.7410`、`browDownLeft=0.8392`、`pose_deg=1.79/3.89/0.89`（样例图 portrait_demo.jpg）。批量建库前先跑通此校准。
