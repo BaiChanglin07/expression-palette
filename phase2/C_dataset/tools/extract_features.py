@@ -11,13 +11,13 @@
 - 补齐 D 实验产物缺失的姿态字段：pose / angle_discrete / pose_class /
   pose_reliable，符号语义按 B 角度验证报告（yaw 正=画面右转，pitch 正=低头，
   roll 正=逆时针；欧拉 R=Rz(roll)·Ry(yaw)·Rx(pitch)）。
-- path 指向本地可打开的相对路径（默认 images/dev_sample/，与输出 jsonl 同目录），
+- path 指向本地可打开的相对路径（默认 phase2/C_dataset/dev_sample/，与输出 jsonl 同目录），
   满足负责人「路径能打开」的要求。
 
 运行（需 mediapipe 1.1.x + opencv + numpy，Python 3.9+）：
-    python tools/extract_features.py \
+    python phase2/C_dataset/tools/extract_features.py \
         --ids IMG000001 IMG000002 ... \
-        --out-dir images/dev_sample
+        --out-dir phase2/C_dataset/dev_sample
 """
 
 from __future__ import annotations
@@ -37,14 +37,17 @@ from mediapipe.tasks import python as mp_tasks
 from mediapipe.tasks.python import vision
 
 # ---- 复用 B 的唯一真值：52 项顺序 + 姿态分解 ----
-# B 目录：phase1/B_mediapipe（相对本脚本 tools/ 的上两级 / B_mediapipe）
+# 本脚本位于 phase2/C_dataset/tools/；B 与素材清单都在 phase1/。
+# 仓库根 = tools → C_dataset → phase2 → 仓库根（上三级）
 HERE = Path(__file__).resolve().parent
-PHASE1 = HERE.parent.parent
+REPO_ROOT = HERE.parent.parent.parent
+PHASE1 = REPO_ROOT / "phase1"
+PHASE2_C = REPO_ROOT / "phase2" / "C_dataset"
 B_DIR = PHASE1 / "B_mediapipe"
 sys.path.insert(0, str(B_DIR))
 from expression_features import BLENDSHAPE_NAMES, matrix_to_euler_deg  # noqa: E402
 
-C_ROOT = HERE.parent  # phase1/C_dataset
+C_ROOT = PHASE1 / "C_dataset"  # 素材清单在 phase1（阶段一沿用，权威源）
 MANIFEST = C_ROOT / "素材清单.csv"
 MODEL = B_DIR / "models" / "face_landmarker.task"
 
@@ -112,12 +115,12 @@ def main() -> None:
     ap.add_argument(
         "--src-dir",
         default=str(C_ROOT / "images" / "samples"),
-        help="源图片目录（默认 images/samples）",
+        help="源图片目录（默认 phase1/C_dataset/images/samples）",
     )
     ap.add_argument(
         "--out-dir",
-        default=str(C_ROOT / "images" / "dev_sample"),
-        help="联调输出目录：图片副本 + features.jsonl 都放这里",
+        default=str(PHASE2_C / "dev_sample"),
+        help="联调输出目录（默认 phase2/C_dataset/dev_sample）：图片副本 + features.jsonl 都放这里",
     )
     args = ap.parse_args()
 

@@ -1,7 +1,7 @@
 # C 联调素材包（真实数据，一小批）
 
 > 用途：响应负责人「先给一小批联调用的真实素材 + 对应 features.jsonl，确认图片路径能打开、数据里有姿态信息」的要求。
-> 生成日期：2026-12-19。生成器：`phase1/C_dataset/tools/extract_features.py`。
+> 生成日期：2026-12-19。生成器：`phase2/C_dataset/tools/extract_features.py`。
 
 ## 目录内容
 
@@ -53,7 +53,7 @@ dev_sample/
 import json
 from pathlib import Path
 
-base = Path("phase1/C_dataset/images/dev_sample")
+base = Path("phase2/C_dataset/dev_sample")
 for line in (base / "features.jsonl").read_text(encoding="utf-8").splitlines():
     r = json.loads(line)
     img = base / r["path"]           # 能打开

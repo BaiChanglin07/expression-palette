@@ -69,7 +69,7 @@ B 已交付的 `phase1/B_mediapipe/batch_extract.py` 直接产出 `features.csv`
            "bbox_normalized":{...},"pose_deg":{"yaw":1.79,"pitch":3.89,"roll":0.89}}]}
 ```
 
-C 侧 `tools/extract_features.py`（**已实现，2026-12-19**；已用 14 张真实样例联调跑通，产物见 `phase1/C_dataset/images/dev_sample/`）的职责是「调用 B 工具 + 适配」，不是从零调模型：
+C 侧 `tools/extract_features.py`（**已实现，2026-12-19**；已用 14 张真实样例联调跑通，产物见 `phase2/C_dataset/dev_sample/`）的职责是「调用 B 工具 + 适配」，不是从零调模型：
 
 | B 输出字段 | → C features.jsonl 字段 | 处理 |
 |---|---|---|
@@ -141,7 +141,7 @@ C 侧 `tools/extract_features.py`（**已实现，2026-12-19**；已用 14 张�
 IMG000001,images/samples/IMG000001.jpg,sad,front,1280,1572,328.0,,dbec6ecc1674a59335dd9d6570d5e40c4815d154150d8e0191c8672c36e884b9,local_sample,https://nankai.feishu.cn/file/JHylbxLTxoMMRHxFvW2ckErrnne,https://commons.wikimedia.org/wiki/File%3A...jpg,cc by 4.0,ok,Wellcome/Duchenne 表情研究...
 ```
 
-特征样例（**全部字段为真实值**，取自 C 联调包 `phase1/C_dataset/images/dev_sample/features.jsonl` 的 IMG000001，由 C 适配层用 B 模型真实重提，2026-12-19；`vector` 与 D 实验产物逐项一致，`pose` 为 D 产物所缺、本次补齐）：
+特征样例（**全部字段为真实值**，取自 C 联调包 `phase2/C_dataset/dev_sample/features.jsonl` 的 IMG000001，由 C 适配层用 B 模型真实重提，2026-12-19；`vector` 与 D 实验产物逐项一致，`pose` 为 D 产物所缺、本次补齐）：
 
 ```json
 {"image_id":"IMG000001","path":"images/IMG000001.jpg","feature_type":"blendshapes_52",
