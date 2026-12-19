@@ -42,7 +42,7 @@
 ```json
 {"image_id":"IMG000001","path":"images/IMG000001.jpg",
  "feature_type":"blendshapes_52","vector":[0.0,0.7025,0.7245,0.0003, ... ],
- "pose":{"yaw":-1.3,"pitch":-11.9,"roll":1.1,"euler":"R=Rz(roll)*Ry(yaw)*Rx(pitch)","unit":"degree"},
+ "pose":{"yaw":-1.26,"pitch":-11.86,"roll":1.07,"euler":"R=Rz(roll)*Ry(yaw)*Rx(pitch)","unit":"degree"},
  "angle_discrete":{"yaw":"front","pitch":"level"},
  "pose_class":"front","pose_reliable":true,
  "active_dims":[1,2,3,4,5,6,7,8,9,10,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51],
@@ -146,7 +146,7 @@ IMG000001,images/samples/IMG000001.jpg,sad,front,1280,1572,328.0,,dbec6ecc1674a5
 ```json
 {"image_id":"IMG000001","path":"images/IMG000001.jpg","feature_type":"blendshapes_52",
  "vector":[0.0,0.7025,0.7245,0.0003,0.0005,0.0003,0.0001,0.0,0.0,0.2158,0.0898,0.2157,0.2028,0.0066,0.2208,0.2798,0.0257,0.0444,0.0479,0.5128,0.5085,0.005,0.0043,0.0001,0.0088,0.1303,0.0001,0.0066,0.0102,0.0023,0.0016,0.0026,0.0013,0.0043,0.0088,0.0145,0.0257,0.0248,0.0138,0.0001,0.3381,0.1023,0.0148,0.0045,0.0,0.0,0.0002,0.0025,0.0002,0.0001,0.0,0.0],
- "pose":{"yaw":-1.3,"pitch":-11.9,"roll":1.1,"euler":"R=Rz(roll)*Ry(yaw)*Rx(pitch)","unit":"degree"},
+ "pose":{"yaw":-1.26,"pitch":-11.86,"roll":1.07,"euler":"R=Rz(roll)*Ry(yaw)*Rx(pitch)","unit":"degree"},
  "angle_discrete":{"yaw":"front","pitch":"level"},"pose_class":"front","pose_reliable":true,
  "active_dims":[1,2,3,4,5,6,7,8,9,10,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51],
  "model_version":"face_landmarker_float16_v1@schema1.1","expression":"sad","source":"https://commons.wikimedia.org/wiki/File%3A...","license":"cc by 4.0"}
