@@ -50,6 +50,8 @@ def main() -> None:
     ap.add_argument("--out-dir", default=None, help="输出库目录（默认 phase2/C_dataset/dev_sample）")
     ap.add_argument("--include-all", action="store_true",
                     help="不过滤，收全部可检出图（默认只收 front/mild 可靠档）")
+    ap.add_argument("--extra-manifest", default=None,
+                    help="补充候选清单 CSV（新采图来源/授权/表情），其条目并入主清单元数据")
     args = ap.parse_args()
 
     repo = HERE.parent.parent.parent
@@ -61,6 +63,14 @@ def main() -> None:
         sys.exit("候选池不存在：" + str(pool))
 
     manifest = load_manifest()
+    # 并入新采候选的元数据（source/license/expression/notes），键为 image_id
+    if args.extra_manifest:
+        extra = Path(args.extra_manifest)
+        if not extra.exists():
+            sys.exit("补充清单不存在：" + str(extra))
+        with extra.open(encoding="utf-8-sig", newline="") as f:
+            for r in csv.DictReader(f):
+                manifest[r["image_id"]] = r
     jsonl = out / "features.jsonl"
     existing: dict[str, dict] = {}
     if jsonl.exists():
