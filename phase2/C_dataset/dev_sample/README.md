@@ -1,32 +1,35 @@
-# C 联调素材包（真实数据，一小批）
+# C 联调素材包（真实数据，本地可打开）
 
-> 用途：响应负责人「先给一小批联调用的真实素材 + 对应 features.jsonl，确认图片路径能打开、数据里有姿态信息」的要求。
-> 生成日期：2026-12-19。生成器：`phase2/C_dataset/tools/extract_features.py`。
+> 用途：阶段三联调 + 验收用**本地素材**，不依赖登录飞书。图片、`features.jsonl`、素材清单三件套齐全，路径相对本目录可直接打开。
+> 生成：2026-12-19 首批 14 张；2026-12-20 扩至 103 张。生成器：`phase2/C_dataset/tools/extract_features.py`、`build_local_library.py`。
 
 ## 目录内容
 
 ```
 dev_sample/
-├── features.jsonl      # 14 行，每行一张图的完整特征（含姿态）
-├── images/             # 14 张真实图片，与 features.jsonl 中的 path 一一对应
+├── features.jsonl        # 103 行，每行一张图的完整特征（含姿态）
+├── 本地素材清单.csv       # 103 行，与 features.jsonl 一一对应，含来源/授权
+├── images/               # 103 张真实图片，与 features.jsonl 的 path 一一对应
 │   ├── IMG000001.jpg
 │   └── ...
-└── README.md           # 本文件
+└── README.md             # 本文件
 ```
 
-- **规模**：14 张（一小批，供联调打通流程用；**不是**全量 200 张，扩充按 `phase2/C_dataset/数据处理流程与扩充计划.md` 另行推进）。
-- **图片来源**：阶段一公开样例图（Wikimedia Commons，CC BY 4.0 / CC BY-SA 3.0 / Public domain，署名见 features.jsonl 的 `source`/`license`）。
+- **规模**：103 张（101 张 `pose_reliable=true` 核心检索集 + 2 张备查）。首批 14 张保持原样，D/B 已按此对接，编号与 path 规则不变。
+- **图片来源**：阶段一公开样例（Wikimedia Commons / Flickr，CC BY 4.0 / CC BY-SA 3.0 / CC BY 2.0 / Public domain），逐张署名见 `features.jsonl` 的 `source`/`license` 与 `本地素材清单.csv`。
 
-## 已验证（负责人要求的两点）
+## 已验证（负责人要求）
 
-1. **路径能打开**：`features.jsonl` 每行的 `path` 为 `images/IMGxxxxx.jpg`，相对本目录（`dev_sample/`）可直接读取，14/14 全部验证存在。
-2. **数据里有姿态信息**：每行含 `pose`（yaw/pitch/roll，单位 degree，欧拉序 `R=Rz(roll)·Ry(yaw)·Rx(pitch)`），14/14 全部为真实数值、非 null。
+1. **路径能打开**：每行 `path`=`images/IMGxxxxx.jpg`，相对本目录可直接读取，**103/103 全部验证存在**。
+2. **数据里有姿态信息**：每行含 `pose`（yaw/pitch/roll，degree，欧拉序 `R=Rz(roll)·Ry(yaw)·Rx(pitch)`），**103/103 为真实数值、非 null**。
+3. **来源与授权有记录**：103/103 均有非空 `source`/`license`。
+4. **格式合规**：`vector` 全 52 维且 0~1；`active_dims` 全 43 项；字段齐全；清单与 jsonl 行数一致。
 
 ## features.jsonl 字段（符合《C_素材库接口说明.md》2.1）
 
 | 字段 | 说明 |
 |---|---|
-| `image_id` | 图片编号，与文件名一致 |
+| `image_id` | 图片编号，与文件名一致（IMG000001~IMG000118 中的可用图，编号连续保留） |
 | `path` | 相对本目录的图片路径，**可直接打开** |
 | `feature_type` | 固定 `blendshapes_52` |
 | `vector` | **52 维** Blendshape 值，顺序严格按官方 52 项，0~1 |
@@ -39,12 +42,13 @@ dev_sample/
 | `expression` | 标注用表情（**仅供核对，不参与检索**） |
 | `source` / `license` | 来源与授权（署名用） |
 
-> 注意：D 现有 `phase1/D_retrieval/real_features.jsonl` 是实验产物（无姿态、path 为 `images/IMGxxxxx.jpg` 但图片已不在该目录）。**联调请用本包的 `features.jsonl`**，不要混用。
+> 注意：D 旧的 `phase1/D_retrieval/real_features.jsonl` 是实验产物（无姿态、path 图片已不在该目录）。**联调与验收请用本包的 `features.jsonl`**，不要混用。
 
 ## 数据质量说明
 
-- 已避开 D 真实实验中检不到脸的 IMG000003/010/011/030 与标注不符的 IMG000021。
-- 14 张中 12 张 `pose_reliable=true`（front/mild），2 张姿态偏大：IMG000004（yaw 30.5°，moderate）、IMG000077（yaw −48°，large）。按接口 3.4 保留备查、默认不进核心检索，联调时可用 `pose_reliable` 过滤。
+- 表情覆盖 10 类：happy 34、neutral 20、sad 19、thinking 9、fear 7、angry 5、surprised 4、contempt 2、disgust 2、smile 1。
+- `pose_class`：front 73、mild 28、moderate 1、large 1。前两类共 101 张为可靠核心集；2 张偏大（IMG000004 moderate、IMG000077 large）按接口 3.4 保留备查、默认不进检索，可用 `pose_reliable` 过滤。
+- 已避开 D 真实实验中检不到脸或标注不符的问题图；本轮入库又实测剔除 `no_face` 6 张、大角度 4 张。
 - 全部数值由 B 的 `face_landmarker.task` 模型 + `matrix_to_euler_deg()` 真实提取，IMG000001 向量与 D 实验产物逐项一致，可复现、可比。
 
 ## 读取示例（D 侧）
@@ -62,3 +66,5 @@ for line in (base / "features.jsonl").read_text(encoding="utf-8").splitlines():
     pose = r["pose"]                 # 姿态信息
     core = r["pose_reliable"]        # 是否进核心检索
 ```
+
+> 增量扩库：把新图放进 `phase2/C_dataset/images/pool/`，运行 `python phase2/C_dataset/tools/build_local_library.py`，脚本实测姿态后只把 front/mild 可靠档并入本包（幂等，可反复运行）。
