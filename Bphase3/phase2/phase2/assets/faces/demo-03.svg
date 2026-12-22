@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">
+  <rect width="300" height="400" fill="#161B22"/>
+  <ellipse cx="150" cy="195" rx="92" ry="118" fill="#14191F" stroke="#303A45" stroke-width="1.5"/>
+  <path d="M80 150 L150 90 L220 150 M80 250 L150 310 L220 250 M80 150 L70 250 M220 150 L230 250 M58 195 L242 195" stroke="#2A3340" fill="none" stroke-width="1"/>
+  <path d="M95 160 Q150 150 205 160 M95 230 Q150 238 205 230" stroke="#2A3340" fill="none"/>
+  <g fill="#E5A84B" opacity=".85">
+    <circle cx="150" cy="90" r="3"/><circle cx="80" cy="150" r="2.4"/><circle cx="220" cy="150" r="2.4"/>
+    <circle cx="70" cy="250" r="2.4"/><circle cx="230" cy="250" r="2.4"/><circle cx="150" cy="310" r="3"/>
+  </g>
+  <path d="M102 142 Q122 133 140 139" stroke="#E5A84B" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M160 139 Q178 133 198 142" stroke="#E5A84B" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M108 174 Q122 165 136 174 M164 174 Q178 165 192 174" stroke="#E5A84B" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  <path d="M150 180 L145 212 Q150 218 155 212" stroke="#2A3340" fill="none" stroke-width="1.5"/>
+  <ellipse cx="150" cy="256" rx="24" ry="17" fill="#10151B" stroke="#E5A84B" stroke-width="2.6"/>
+  <path d="M100 238 Q118 226 136 234 M164 234 Q182 226 200 238" stroke="#E5A84B" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".7"/>
+  <text x="150" y="372" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#6F7B87">演示占位图 · 非真人照片</text>
+</svg>

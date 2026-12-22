@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AI Facial Reference Search —— 真人表情参考图智能检索系统（本地工作台，数据不出本机）">
+  <title>AI Facial Reference Search｜真人表情参考图智能检索系统</title>
+  <link rel="stylesheet" href="./css/main.css">
+</head>
+
+<body>
+  <div class="app">
+
+    <!-- ======================= 顶部导航栏 ======================= -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="logo-mark" id="logoMark"></span>
+        <div class="topbar-titles">
+          <h1>AI Facial Reference Search</h1>
+          <p>真人表情参考图智能检索系统</p>
+        </div>
+      </div>
+
+      <nav class="topbar-nav" aria-label="主导航">
+        <button class="nav-tab active" id="navTabLive" type="button">实时检索</button>
+        <button class="nav-tab" id="navTabAssets" type="button">素材库</button>
+        <button class="nav-tab" id="navTabHistory" type="button">检索记录</button>
+      </nav>
+
+      <div class="topbar-status">
+        <span class="chip" id="chipCamera" title="摄像头状态">
+          <span class="chip-dot"></span><span class="chip-text">摄像头未连接</span>
+        </span>
+        <span class="chip" id="chipMediapipe" title="MediaPipe 识别引擎状态">
+          <span class="chip-dot"></span><span class="chip-text">MediaPipe 未加载</span>
+        </span>
+        <span class="chip" id="chipAssets" title="素材库状态">
+          <span class="chip-dot"></span><span class="chip-text">素材库加载中…</span>
+        </span>
+        <button class="icon-btn" id="btnSettings" type="button" aria-label="设置"><span data-icon="gear"></span></button>
+      </div>
+    </header>
+
+    <!-- ======================= 主工作区（三栏） ======================= -->
+    <main class="workspace">
+
+      <!-- ─────────── 左栏：01 实时面部捕捉 ─────────── -->
+      <section class="col col-camera" aria-label="实时面部捕捉">
+        <header class="panel-header">
+          <span class="panel-index">01</span>
+          <h2>实时面部捕捉</h2>
+        </header>
+
+        <div class="card camera-card">
+          <div class="camera-stage" id="cameraStage">
+            <video id="cameraVideo" playsinline muted autoplay hidden></video>
+            <img id="imagePreview" alt="上传的待识别图片" hidden>
+            <canvas id="overlayCanvas" aria-hidden="true"></canvas>
+            <span class="stage-status-tag" id="cameraStatusTag">未开启</span>
+            <div class="stage-empty" id="cameraEmpty">
+              <span data-icon="camera" data-size="30"></span>
+              <p class="stage-empty-title">摄像头未开启</p>
+              <p class="stage-empty-text">点击「启动摄像头」后才会请求权限；也可以直接上传图片识别。</p>
+            </div>
+            <div class="stage-error" id="cameraErrorBox" hidden>
+              <span data-icon="warning" data-size="22"></span>
+              <p id="cameraErrorText">摄像头不可用</p>
+              <button class="btn btn-sm" id="btnRetryCamera" type="button">重试</button>
+            </div>
+            <div class="stage-drop-hint" id="dropHint" hidden>松开以使用此图片</div>
+          </div>
+          <p class="camera-hint" id="cameraHint">请正对摄像头并保持面部处于画面中央；支持拖拽图片到预览区上传（jpg / jpeg / png / webp，≤10MB）。</p>
+
+          <div class="camera-actions">
+            <button class="btn btn-primary" id="btnStartCamera" type="button">启动摄像头</button>
+            <button class="btn" id="btnPauseDetect" type="button" disabled>暂停检测</button>
+            <button class="btn btn-accent2" id="btnCapture" type="button">截取当前表情</button>
+            <button class="btn" id="btnUploadImage" type="button">上传图片</button>
+            <input type="file" id="fileImage" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden>
+            <button class="btn btn-danger-ghost" id="btnStopCamera" type="button" disabled>关闭摄像头</button>
+            <button class="btn btn-ghost" id="btnLockCamera" type="button">锁定</button>
+            <button class="btn btn-ghost" id="btnResetZeroCamera" type="button">重置为全 0</button>
+            <button class="btn btn-ghost" id="btnCloseImage" type="button" hidden>关闭图片</button>
+          </div>
+        </div>
+
+        <div class="card capture-info-card">
+          <h3 class="card-title">捕捉信息</h3>
+          <dl class="info-list">
+            <div class="info-row">
+              <dt>人脸检测状态</dt>
+              <dd id="infoFaceDetected">未检测到人脸</dd>
+            </div>
+            <div class="info-row">
+              <dt>关键点数量</dt>
+              <dd id="infoLandmarks" class="num">—</dd>
+            </div>
+            <div class="info-row">
+              <dt>头部姿态 Yaw / Pitch / Roll</dt>
+              <dd class="num"><span id="infoPoseYaw">—</span><span class="pose-sep">/</span><span
+                  id="infoPosePitch">—</span><span class="pose-sep">/</span><span id="infoPoseRoll">—</span></dd>
+            </div>
+            <div class="info-row">
+              <dt>检测更新时间</dt>
+              <dd id="infoLastDetect" class="num">—</dd>
+            </div>
+            <div class="info-row">
+              <dt>数据来源</dt>
+              <dd id="infoSource">—（等待识别或手动输入）</dd>
+            </div>
+            <div class="info-row">
+              <dt>当前快照</dt>
+              <dd id="snapshotInfo">未截取</dd>
+            </div>
+          </dl>
+          <button class="btn btn-sm btn-ghost" id="btnClearSnapshot" type="button" hidden>清除快照</button>
+        </div>
+
+        <div class="card region-summary-card">
+          <h3 class="card-title">面部区域状态摘要</h3>
+          <div class="region-summary" id="regionSummary"></div>
+        </div>
+      </section>
+
+      <!-- ─────────── 中栏：02 面部参数分析与编辑 ─────────── -->
+      <section class="col col-params" aria-label="面部参数分析与编辑">
+        <header class="panel-header">
+          <span class="panel-index">02</span>
+          <h2>面部参数分析与编辑</h2>
+          <span class="chip chip-source" id="paramsSourceChip"><span class="chip-dot"></span><span
+              class="chip-text">手动输入</span></span>
+          <span class="chip" id="paramsLockChip" hidden><span class="chip-dot"></span><span
+              class="chip-text">已锁定</span></span>
+        </header>
+
+        <p class="params-note" id="paramsNote">
+          参数为 MediaPipe 原始 blendshape（0–1，不二次归一化）；<b>Left / Right 指被拍者本人的左右，不是画面左右</b>。
+          检索时保留完整 52 维参数，后端默认按 43 项打分（不含中性基准与视线），下方常用条目只是编辑入口。
+        </p>
+
+        <div class="card param-groups-card">
+          <div id="paramGroups"><!-- A~E 分组 + 全部 52 项（高级），由 parameterPanel 动态生成 --></div>
+        </div>
+
+        <div class="card presets-card">
+          <div class="presets-head">
+            <h3 class="card-title">已保存参数组合</h3>
+            <span class="presets-count num" id="presetCount">0</span>
+          </div>
+          <div class="preset-list" id="presetList">
+            <p class="preset-empty">暂无保存的组合。点击「保存参数组合」可把当前 52 维数字存入浏览器本地（不保存任何画面）。</p>
+          </div>
+        </div>
+
+        <div class="params-actions">
+          <button class="btn" id="btnLockToggle" type="button">锁定</button>
+          <button class="btn" id="btnManualMode" type="button">手动输入模式</button>
+          <button class="btn" id="btnRestoreLive" type="button">恢复实时参数</button>
+          <button class="btn" id="btnResetAll" type="button">重置全部（置 0）</button>
+          <button class="btn btn-accent2" id="btnSavePreset" type="button">保存参数组合</button>
+          <button class="btn btn-primary btn-search-now" id="btnSearchNow" type="button">使用当前参数检索</button>
+        </div>
+      </section>
+
+      <!-- ─────────── 右栏：03 真人表情素材检索 ─────────── -->
+      <section class="col col-results" aria-label="真人表情素材检索">
+        <header class="panel-header">
+          <span class="panel-index">03</span>
+          <h2>真人表情素材检索</h2>
+        </header>
+
+        <div class="card results-card">
+          <div class="results-toolbar">
+            <span class="result-mode-chip" id="resultModeChip">整体检索</span>
+            <span class="result-count num" id="resultCount" aria-live="polite">共 0 条</span>
+            <span class="result-sort-label" id="resultSortLabel">排序：相似度从高到低</span>
+            <div class="toolbar-spacer"></div>
+            <button class="btn btn-sm" id="btnResearch" type="button">重新检索</button>
+            <div class="cols-toggle" role="group" aria-label="网格列数">
+              <button class="cols-btn active" id="btnCols3" type="button" aria-label="三列">3 列</button>
+              <button class="cols-btn" id="btnCols4" type="button" aria-label="四列">4 列</button>
+            </div>
+          </div>
+          <p class="result-summary" id="resultSummary" hidden></p>
+          <div class="results-body" id="resultsBody"><!-- 由 resultsPanel 动态渲染 --></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ======================= 底部：04 检索条件与筛选 ======================= -->
+    <section class="filters-panel" id="filtersPanel" aria-label="检索条件与筛选">
+      <header class="filters-head">
+        <span class="panel-index">04</span>
+        <h2>检索条件与筛选</h2>
+      </header>
+
+      <div class="filters-grid">
+        <!-- 检索模式 -->
+        <div class="filter-block" id="blockMode">
+          <h3 class="filter-title">检索模式</h3>
+          <div class="segmented" role="group" aria-label="检索模式">
+            <button class="seg-btn active" id="modeOverall" type="button">整体检索</button>
+            <button class="seg-btn" id="modePartial" type="button">局部检索</button>
+          </div>
+          <p class="filter-note" id="modeNote">使用 43 项参数计算相似度（不含中性基准与视线）。</p>
+        </div>
+
+        <!-- 面部区域（局部模式） -->
+        <div class="filter-block" id="blockRegions">
+          <div class="filter-title-row">
+            <h3 class="filter-title">面部区域（局部检索）</h3>
+            <button class="btn btn-sm btn-ghost" id="btnResetWeights" type="button">重置权重</button>
+          </div>
+          <div class="region-rows" id="regionFilterRows"><!-- 由 filtersPanel 动态生成 --></div>
+          <div class="filter-inline-actions">
+            <button class="btn btn-sm btn-ghost" id="btnClearRegions" type="button">清空区域选择</button>
+            <button class="btn btn-sm btn-ghost" id="btnRestoreOverall" type="button">恢复整体检索</button>
+          </div>
+        </div>
+
+        <!-- 头部角度与结果筛选 -->
+        <div class="filter-block" id="blockAngle">
+          <div class="filter-title-row">
+            <h3 class="filter-title">头部角度（硬过滤）</h3>
+            <button class="btn btn-sm btn-ghost" id="btnClearAngle" type="button">清除角度筛选</button>
+          </div>
+          <div class="angle-grid">
+            <label class="angle-row">Yaw
+              <input type="number" id="yawMin" class="num" step="1" aria-label="Yaw 最小值（度）"><span class="unit">°</span>
+              <span class="range-sep">~</span>
+              <input type="number" id="yawMax" class="num" step="1" aria-label="Yaw 最大值（度）"><span class="unit">°</span>
+            </label>
+            <label class="angle-row">Pitch
+              <input type="number" id="pitchMin" class="num" step="1" aria-label="Pitch 最小值（度）"><span
+                class="unit">°</span>
+              <span class="range-sep">~</span>
+              <input type="number" id="pitchMax" class="num" step="1" aria-label="Pitch 最大值（度）"><span
+                class="unit">°</span>
+            </label>
+            <label class="angle-row">Roll
+              <input type="number" id="rollMin" class="num" step="1" aria-label="Roll 最小值（度）"><span
+                class="unit">°</span>
+              <span class="range-sep">~</span>
+              <input type="number" id="rollMax" class="num" step="1" aria-label="Roll 最大值（度）"><span
+                class="unit">°</span>
+            </label>
+            <label class="angle-row tolerance">角度容差
+              <input type="number" id="angleTolerance" class="num" step="1" min="0" max="45" aria-label="角度容差（度）"><span
+                class="unit">°</span>
+            </label>
+          </div>
+          <div class="pose-presets" id="posePresetRow"><!-- 快捷选项（阈值配置于 poseConfig） --></div>
+          <div class="unknown-policy">
+            <span>姿态未知素材：</span>
+            <label class="radio"><input type="radio" name="unknownPolicy" value="exclude" checked>排除</label>
+            <label class="radio"><input type="radio" name="unknownPolicy" value="include">保留</label>
+          </div>
+        </div>
+
+        <!-- 相似度与结果数量 -->
+        <div class="filter-block" id="blockResult">
+          <h3 class="filter-title">相似度与结果</h3>
+          <label class="filter-field">最低相似度 <span class="num" id="minSimilarityLabel">0%</span>
+            <input type="range" id="minSimilarity" min="0" max="100" step="1" value="0">
+          </label>
+          <label class="filter-field">结果数量
+            <select id="resultLimit" aria-label="结果数量">
+              <option value="20">20 条</option>
+              <option value="50" selected>50 条</option>
+              <option value="100">100 条</option>
+            </select>
+          </label>
+          <label class="filter-field">排序方式
+            <select id="sortSelect" aria-label="排序方式">
+              <option value="similarity-desc" selected>相似度从高到低</option>
+              <option value="pose-diff-first">姿态差异优先</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="filters-actions">
+        <button class="btn" id="btnClearFilters" type="button">清除筛选</button>
+        <button class="btn" id="btnApplyFilters" type="button">应用筛选</button>
+        <button class="btn btn-primary" id="btnStartSearch" type="button">开始检索</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================= 对比弹窗 ======================= -->
+  <div class="modal-backdrop" id="compareModal" hidden>
+    <div class="modal compare-modal" role="dialog" aria-modal="true" aria-label="表情对比详情">
+      <header class="modal-head">
+        <h3>表情对比详情</h3>
+        <button class="icon-btn" id="btnCloseCompare" type="button" aria-label="关闭"><span
+            data-icon="close"></span></button>
+      </header>
+      <div class="compare-body">
+        <div class="compare-side">
+          <h4 class="compare-side-title">当前捕捉快照</h4>
+          <div class="compare-img-box" id="cmpLeftBox">
+            <img id="cmpLeftImg" alt="当前表情快照" hidden>
+            <div class="compare-placeholder" id="cmpLeftPlaceholder">
+              <span data-icon="capture" data-size="26"></span>
+              <p>请先截取当前表情</p>
+            </div>
+          </div>
+          <p class="compare-meta" id="cmpLeftMeta">—</p>
+        </div>
+        <div class="compare-side">
+          <h4 class="compare-side-title">参考素材 <span class="demo-badge" id="cmpDemoBadge" hidden>演示素材</span></h4>
+          <div class="compare-img-box">
+            <img id="cmpRightImg" alt="参考素材照片">
+          </div>
+          <p class="compare-meta" id="cmpRightMeta">—</p>
+        </div>
+      </div>
+      <div class="compare-params">
+        <div class="compare-params-head">
+          <h4>面部动作参数对比 <span class="compare-diff-note">Δ = 素材值 − 快照值（绝对差）</span></h4>
+          <div class="compare-params-options">
+            <label class="checkbox"><input type="checkbox" id="cmpOnlyDiff">仅显示差异项（Δ ≥ 0.1）</label>
+            <label class="checkbox"><input type="checkbox" id="cmpShowAll">显示全部 52 项</label>
+          </div>
+        </div>
+        <div class="compare-table-wrap">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>参数</th>
+                <th>快照</th>
+                <th>素材</th>
+                <th>Δ</th>
+              </tr>
+            </thead>
+            <tbody id="cmpTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= 保存参数组合弹窗 ======================= -->
+  <div class="modal-backdrop" id="presetModal" hidden>
+    <div class="modal preset-modal" role="dialog" aria-modal="true" aria-label="保存参数组合">
+      <header class="modal-head">
+        <h3>保存参数组合</h3>
+        <button class="icon-btn" id="btnPresetCancelX" type="button" aria-label="关闭"><span
+            data-icon="close"></span></button>
+      </header>
+      <div class="preset-form">
+        <label class="filter-field">组合名称
+          <input type="text" id="presetNameInput" maxlength="30" placeholder="例如：自然微笑">
+        </label>
+        <p class="filter-note">只保存 52 个数字及参数名称版本，不保存人脸图片、快照或视频（可通过设置一键清除）。</p>
+      </div>
+      <footer class="modal-foot">
+        <button class="btn" id="btnPresetCancel" type="button">取消</button>
+        <button class="btn btn-primary" id="btnPresetConfirm" type="button">保存</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ======================= 右侧抽屉：素材库 / 检索记录 / 设置 ======================= -->
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+
+  <aside class="drawer" id="drawerAssets" hidden aria-label="素材库">
+    <header class="drawer-head">
+      <h3>素材库</h3>
+      <button class="icon-btn drawer-close" data-close type="button" aria-label="关闭"><span
+          data-icon="close"></span></button>
+    </header>
+    <div class="drawer-body" id="drawerAssetsBody"></div>
+  </aside>
+
+  <aside class="drawer" id="drawerHistory" hidden aria-label="检索记录">
+    <header class="drawer-head">
+      <h3>检索记录</h3>
+      <button class="icon-btn drawer-close" data-close type="button" aria-label="关闭"><span
+          data-icon="close"></span></button>
+    </header>
+    <div class="drawer-body" id="drawerHistoryBody"></div>
+  </aside>
+
+  <aside class="drawer" id="drawerSettings" hidden aria-label="设置">
+    <header class="drawer-head">
+      <h3>设置</h3>
+      <button class="icon-btn drawer-close" data-close type="button" aria-label="关闭"><span
+          data-icon="close"></span></button>
+    </header>
+    <div class="drawer-body" id="drawerSettingsBody"></div>
+  </aside>
+
+  <!-- Toast 容器 -->
+  <div class="toast-root" id="toastRoot" aria-live="polite"></div>
+
+  <noscript>本页面需要启用 JavaScript 才能运行（识别与检索算法均在本地浏览器/本机后端执行）。</noscript>
+
+  <!-- 直接双击 index.html 也可运行：使用预先打包的经典脚本（file:// 下浏览器禁止 ES Modules）；
+       模型/WASM/loader 已 base64 内嵌在 embedded-assets.js 中，不再依赖本地 fetch 或动态 import。
+       注意：修改 js 源码后，这三个 standalone 文件需要重新生成，否则双击版仍是旧逻辑。 -->
+  <script src="./js/standalone/embedded-assets.js"></script>
+  <script src="./js/standalone/vision.bundle.js"></script>
+  <script src="./js/standalone/app.bundle.js"></script>
+</body>
+
+</html>
