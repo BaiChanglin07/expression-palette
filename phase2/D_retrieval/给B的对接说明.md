@@ -11,14 +11,18 @@ python server.py
 
 看到这几行就成了：
 ```
-检索服务启动中 ... 素材库 129 条
+检索服务启动中 ... 素材库 258 条
+素材文件：.../phase2/C_dataset/dev_sample/features.jsonl
+图片目录：.../phase2/C_dataset/dev_sample/images （存在）
 检索接口：http://localhost:5000/api/search
 图片接口：http://localhost:5000/api/image/<图片编号>
 ```
 
 依赖：只需要 Flask（`pip install flask`）。跨域我已处理，不用装别的。
 
-联调前先访问 `http://localhost:5000/api/health`，返回 `{"status":"ok","librarySize":129,"imageDirExists":true}` 就说明后端活着、129 张素材读到了、图片目录能访问。
+**后端直接读 C 的最新库**（`phase2/C_dataset/dev_sample/features.jsonl`），D 这边不再另存特征拷贝。C 以后扩库，后端重启就自动跟上，不用手动同步。
+
+联调前先访问 `http://localhost:5000/api/health`，返回 `{"status":"ok","librarySize":258,"imageDirExists":true}` 就说明后端活着、C 的最新素材读到了、图片目录能访问（条数会随 C 扩库增长，以实际返回为准）。
 
 ## 二、前端怎么调
 
@@ -96,8 +100,8 @@ results.filter(r => r.assetId !== queryImageId).forEach(r => {
 | 整体检索（43 维加权余弦） | ✅ 已实现并测通 |
 | 图片接口（打开真实图） | ✅ 已实现 |
 | 局部检索 / 区域权重 | ✅ 引擎已支持，传 `mode:'partial'` + `regions` + `regionWeights` |
-| 角度筛选 | ✅ 已实现，C 的 129 张都带真实 pose，传 `angle` 即可 |
-| 素材库 | C 的 129 张真实图（`features.jsonl`），路径相对 `dev_sample/` |
+| 角度筛选 | ✅ 已实现，C 的素材都带真实 pose，传 `angle` 即可 |
+| 素材库 | 直接读 C 最新库 `phase2/C_dataset/dev_sample/features.jsonl`（当前 258 条，随 C 扩库自动更新），图片在同目录 `images/` |
 
 ## 七、文件清单
 
@@ -106,6 +110,6 @@ results.filter(r => r.assetId !== queryImageId).forEach(r => {
 | `server.py` | Flask 服务：`/api/search`、`/api/health`、`/api/image/<id>` |
 | `search_engine.py` | 检索引擎（加权余弦、局部、权重、角度、排序） |
 | `blendshape_names.py` | 52 项参数顺序 + 43 维掩码 + 8 组区域（跟 B/C 对齐） |
-| `features.jsonl` | C 的 129 张真实图特征（含 pose），联调/验收用 |
+| `features.jsonl` | 已移除；后端直接读 C 的 `phase2/C_dataset/dev_sample/features.jsonl`（当前 258 条） |
 | `接口输入输出样例.md` | 各接口的实测输入输出，照抄即可 |
 | `测试记录.md` | 实测过程与结果 |

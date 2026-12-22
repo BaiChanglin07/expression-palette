@@ -7,8 +7,9 @@ Flask 后端服务 —— 第三阶段联调用（给 B 的前端调）
 数据：  {"query": {...}, "options": {...}}
 返回：  {"source":"backend","status":"ok","results":[...],"meta":{...}}
 
-素材库：读同目录 features.jsonl —— C 的 129 张真实图（52维向量 + 真实姿态 + 43项 active_dims）。
-图片：  结果里带 imageUrl，指向仓库里 phase2/C_dataset/dev_sample/images/ 的真实图，
+素材库：直接读 C 的最新版 phase2/C_dataset/dev_sample/features.jsonl
+        （52维向量 + 真实姿态 + 43项 active_dims）。C 扩库后后端重启即自动跟上，无需手动同步拷贝。
+图片：  结果里带 imageUrl，指向同一目录 phase2/C_dataset/dev_sample/images/ 的真实图，
         前端直接 <img src> 即可打开（图片已在仓库，不依赖飞书、不依赖网络）。
 """
 
@@ -20,21 +21,24 @@ from flask import Flask, request, jsonify, send_from_directory
 from search_engine import search
 
 BASE = Path(__file__).resolve().parent
-LIBRARY_FILE = BASE / "features.jsonl"
 
-# C 的图片目录：phase2/C_dataset/dev_sample/images。
-# 脚本可能放在 D_retrieval/backend/ 里，也可能直接和文档一起放在 D_retrieval/ 里，两种都兼容。
-def _find_image_dir():
-    for candidate in (
-        BASE.parent / "C_dataset" / "dev_sample" / "images",         # 脚本在 D_retrieval/
-        BASE.parent.parent / "C_dataset" / "dev_sample" / "images",  # 脚本在 D_retrieval/backend/
-        BASE / "C_dataset" / "dev_sample" / "images",
-    ):
-        if candidate.exists():
-            return candidate
-    return BASE.parent / "C_dataset" / "dev_sample" / "images"
 
-IMAGE_DIR = _find_image_dir()
+def _find_c_dev_sample():
+    """定位 C 的 dev_sample 目录：特征文件和图片都在这里，后端直接读 C 的最新版。"""
+    candidates = (
+        BASE.parent / "C_dataset" / "dev_sample",         # 脚本在 phase2/D_retrieval/
+        BASE.parent.parent / "C_dataset" / "dev_sample",  # 脚本在 phase2/D_retrieval/backend/
+        BASE / "C_dataset" / "dev_sample",
+    )
+    for c in candidates:
+        if (c / "features.jsonl").exists():
+            return c
+    return candidates[0]
+
+
+C_DATA = _find_c_dev_sample()
+LIBRARY_FILE = C_DATA / "features.jsonl"
+IMAGE_DIR = C_DATA / "images"
 
 app = Flask(__name__)
 
@@ -48,7 +52,7 @@ def add_cors(response):
 
 
 def load_library():
-    """启动时把 C 的素材库读进内存（129 条，几毫秒）。"""
+    """启动时把 C 的最新素材库读进内存（当前 258 条，随 C 扩库自动更新）。"""
     records = []
     if not LIBRARY_FILE.exists():
         return records
@@ -107,7 +111,7 @@ def api_search():
         if not LIBRARY:
             return jsonify({
                 "source": "backend", "status": "error", "results": [],
-                "meta": {"message": "素材库为空，请先放入 features.jsonl"}
+                "meta": {"message": "素材库为空，请确认 C 的 phase2/C_dataset/dev_sample/features.jsonl 存在"}
             }), 200
         result = search(query, options, LIBRARY)
         # 给每条结果加一个可直接打开的图片 URL（B 的网页直接用）
@@ -128,6 +132,7 @@ def api_search():
 
 if __name__ == "__main__":
     print("检索服务启动中 ... 素材库 %d 条" % len(LIBRARY))
+    print("素材文件：%s" % LIBRARY_FILE)
     print("图片目录：%s （%s）" % (IMAGE_DIR, "存在" if IMAGE_DIR.exists() else "不存在"))
     print("检索接口：http://localhost:5000/api/search")
     print("健康检查：http://localhost:5000/api/health")
