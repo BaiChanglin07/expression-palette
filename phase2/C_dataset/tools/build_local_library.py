@@ -63,6 +63,14 @@ def main() -> None:
         sys.exit("候选池不存在：" + str(pool))
 
     manifest = load_manifest()
+    # 先加载库内已有清单作为元数据底，避免增量入库时把前几批新采图的
+    # source/license/expression 等冲空（清单由本脚本整体重写）。
+    local_csv = out / "本地素材清单.csv"
+    if local_csv.exists():
+        with local_csv.open(encoding="utf-8-sig", newline="") as f:
+            for r in csv.DictReader(f):
+                if r.get("image_id"):
+                    manifest[r["image_id"]] = r
     # 并入新采候选的元数据（source/license/expression/notes），键为 image_id
     if args.extra_manifest:
         extra = Path(args.extra_manifest)
@@ -146,7 +154,6 @@ def main() -> None:
     # 自包含清单：dev_sample 内每张图的元数据（来源与授权有记录）
     fields = ["image_id", "expression", "angle", "width", "height", "blur_score",
               "source", "license", "status", "notes", "sha256", "storage", "feishu_url"]
-    local_csv = out / "本地素材清单.csv"
     with local_csv.open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
         w.writeheader()
