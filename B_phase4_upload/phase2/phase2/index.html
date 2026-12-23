@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>表情调色板 · 真人表情参考图检索</title>
+  <link rel="stylesheet" href="./css/main.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="mark">
+      <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+        <path d="M5.5 10.7a6.5 6.5 0 1 1 13 0c0 5.5-3.4 9-6.5 9s-6.5-3.5-6.5-9Z"/>
+        <path d="M8.5 10h1.5m4 0h1.5M10 14q2 2 4 0M12 3v2M3 12H1m22 0h-2"/>
+      </svg>
+    </div>
+    <div><h1>表情调色板</h1><p>EXPRESSION PALETTE</p></div>
+  </div>
+  <div class="topright">
+    <span class="scope">真人表情参考图检索</span>
+    <span class="tag">本地版</span>
+    <button id="aboutBtn" class="ghost" type="button">关于</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <aside>
+    <section class="block">
+      <div class="section-head">
+        <h2>当前表情</h2>
+        <button id="lockToggle" class="ghost" type="button" aria-pressed="false" title="锁定当前参数，避免实时检测覆盖">锁定参数</button>
+      </div>
+      <div class="source-tabs" id="sourceTabs">
+        <button class="active" data-mode="upload" type="button">图片</button>
+        <button data-mode="camera" type="button">摄像头</button>
+        <button data-mode="manual" type="button">手动</button>
+      </div>
+      <div class="input-photo" id="preview">
+        <video id="cameraVideo" playsinline muted hidden></video>
+        <img id="inputImage" alt="当前表情" hidden>
+        <div id="inputPlaceholder" class="input-placeholder">拖入图片，或点击下方上传</div>
+        <span id="inputBadge" class="badge" hidden></span>
+      </div>
+      <div id="inputStatus" class="status" aria-live="polite"><i></i><span>等待输入</span></div>
+      <div class="actions" id="sourceActions"></div>
+      <p class="hint" id="inputHint">上传或拖入一张真人表情照片。</p>
+      <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
+      <details id="parameters">
+        <summary>调整表情参数</summary>
+        <div class="inner">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="filter-note">左右指被摄者本人</span>
+            <button id="resetVector" class="ghost" type="button">恢复识别值</button>
+          </div>
+          <p class="hint">数据保留完整 52 项；中性基准和 8 项视线不参与相似度，视线项不进入局部检索。</p>
+          <div id="paramGroups"></div>
+        </div>
+      </details>
+    </section>
+
+    <section class="block">
+      <div class="section-head"><h2>头部角度</h2></div>
+      <div class="chips" id="angles"></div>
+      <details id="preciseAngles">
+        <summary>精确角度（°）</summary>
+        <div class="inner">
+          <div class="precise-top">
+            <label><input type="checkbox" id="preciseEnabled"> 按此角度筛选</label>
+            <button class="ghost" id="restorePose" type="button">恢复输入角度</button>
+          </div>
+          <div id="precise"></div>
+          <p class="hint">默认随输入表情的头部姿态。拖动滑杆即启用精确筛选，匹配目标角度 ±15° 的素材。</p>
+        </div>
+      </details>
+    </section>
+
+    <section class="block">
+      <div class="section-head"><h2>检索条件</h2><button class="ghost" id="resetFilters" type="button">重置全部筛选</button></div>
+      <div class="seg" id="searchMode">
+        <button class="active" data-search="all" type="button">整体相似</button>
+        <button data-search="local" type="button">局部相似</button>
+      </div>
+      <div id="regional" hidden>
+        <p class="label">想重点参考哪些部位？</p>
+        <div id="regionChips" class="chips"></div>
+        <div id="weights"></div>
+      </div>
+      <div class="threshold-control">
+        <div class="edit-label"><strong>最低相似度</strong> <span id="thresholdVal">0%</span></div>
+        <input type="range" min="0" max="100" value="0" id="threshold" aria-label="最低相似度">
+      </div>
+    </section>
+
+    <div class="footer-controls">
+      <button id="clear" type="button" title="清除当前输入">清除</button>
+      <button id="search" class="primary" type="button">查找参考图</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="subtitle">创作工作台 <span>·</span> <span id="libraryInfo">本地素材库连接中…</span></div>
+    <div class="title-row">
+      <h2 class="result-title">表情参考图</h2>
+      <div class="toolbar">
+        <select id="countLimit" aria-label="结果数量">
+          <option value="12">12 张</option>
+          <option value="24" selected>24 张</option>
+          <option value="50">50 张</option>
+        </select>
+        <div class="view" aria-label="网格密度">
+          <button id="large" class="active" type="button" title="宽松图片墙" aria-label="宽松图片墙">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="2" y="3" width="7" height="6" rx="1"/><rect x="11" y="3" width="7" height="6" rx="1"/>
+              <rect x="2" y="11" width="7" height="6" rx="1"/><rect x="11" y="11" width="7" height="6" rx="1"/>
+            </svg>
+          </button>
+          <button id="dense" type="button" title="紧凑图片墙" aria-label="紧凑图片墙">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+              <rect x="2" y="3" width="4" height="4" rx=".6"/><rect x="8" y="3" width="4" height="4" rx=".6"/><rect x="14" y="3" width="4" height="4" rx=".6"/>
+              <rect x="2" y="9" width="4" height="4" rx=".6"/><rect x="8" y="9" width="4" height="4" rx=".6"/><rect x="14" y="9" width="4" height="4" rx=".6"/>
+              <rect x="2" y="15" width="4" height="3" rx=".6"/><rect x="8" y="15" width="4" height="3" rx=".6"/><rect x="14" y="15" width="4" height="3" rx=".6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="result-info">
+      <div class="filter-tags" id="applied"></div>
+      <span id="resultCount" aria-live="polite">按相似度排序</span>
+    </div>
+    <div class="grid" id="grid"></div>
+    <p class="bottom-note">图片与摄像头画面仅在浏览器本地处理，仅向本机检索服务发送表情参数与头部姿态。素材来源与授权记录见图片详情。</p>
+  </main>
+</div>
+
+<dialog id="photoDialog">
+  <div class="modal-head"><h3>参考图预览</h3><button id="closeModal" aria-label="关闭" type="button">关闭</button></div>
+  <div class="modal-image" id="modalImage"><img id="detailImg" alt="参考图大图"></div>
+  <div class="modal-meta" id="detailMeta"></div>
+  <div class="modal-foot">
+    <div class="modal-actions">
+      <button id="prev" type="button">上一张</button><span id="position" class="filter-note"></span><button id="next" type="button">下一张</button>
+    </div>
+    <button id="zoom" type="button">放大图片</button>
+  </div>
+</dialog>
+
+<dialog id="aboutDialog">
+  <div class="modal-head"><h3>关于表情调色板</h3><button type="button" onclick="document.getElementById('aboutDialog').close()">关闭</button></div>
+  <div class="abouttext">
+    <p class="about-intro">表情调色板是一款面向画师的真人表情参考图检索工具，帮助创作者通过照片、摄像头或手动调整表情特征，查找适合参考的真人表情素材。</p>
+    <h4>制作成员</h4>
+    <div class="credits">
+      <span>孟维贺</span><span>产品设计、项目统筹与验收</span>
+      <span>戚霁鹏</span><span>前端开发、表情识别与系统集成</span>
+      <span>朱奕</span><span>素材库建设、特征提取与授权整理</span>
+      <span>白长林</span><span>检索算法、后端开发与测试</span>
+    </div>
+    <h4>图片版权与使用说明</h4>
+    <p>素材来自 Wikimedia Commons、Flickr 等平台，具体来源、作者及许可信息以原始素材页面和项目素材清单为准。素材仅作为表情参考展示；如需转载、发布或用于商业项目，请按各图片的许可条件使用并保留必要署名。点击图片详情可查看对应来源与许可记录。</p>
+    <h4>用户隐私</h4>
+    <p>本地版本在浏览器内使用 MediaPipe 处理上传图片和摄像头画面，仅向本机检索服务发送表情参数与头部姿态，不上传原始图片或视频；摄像头须由用户主动开启。若未来发布公网版本，应另行明确参数传输、存储及隐私处理方式。</p>
+    <h4>项目源码与反馈</h4>
+    <p>GitHub：<a href="https://github.com/BaiChanglin07/expression-palette" target="_blank" rel="noopener">BaiChanglin07/expression-palette</a></p>
+  </div>
+</dialog>
+
+<div class="toast" hidden id="toast" role="status"></div>
+
+<script src="./js/standalone/embedded-assets.js"></script>
+<script src="./js/standalone/vision.bundle.js"></script>
+<script src="./js/standalone/app.bundle.js"></script>
+</body>
+</html>
