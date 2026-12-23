@@ -1,0 +1,72 @@
+{
+  "checks": {
+    "三件套一致": true,
+    "ID唯一": true,
+    "清单与jsonl一致": true,
+    "vector全52维": true,
+    "active_dims全43项": true,
+    "姿态真实值": true,
+    "姿态全部可靠": true,
+    "清单关键字段零空": true,
+    "features来源授权零空": true,
+    "路径全可打开": true,
+    "无重复SHA": true
+  },
+  "stats": {
+    "total": 251,
+    "pruned_total": 168,
+    "expression": {
+      "sad": 21,
+      "thinking": 10,
+      "neutral": 117,
+      "happy": 37,
+      "contempt": 7,
+      "angry": 14,
+      "disgust": 7,
+      "smile": 17,
+      "fear": 8,
+      "surprised": 13
+    },
+    "pose_class": {
+      "front": 173,
+      "mild": 78
+    },
+    "angle_yaw": {
+      "front": 196,
+      "yaw_left_15": 25,
+      "yaw_right_15": 30
+    },
+    "angle_pitch": {
+      "level": 228,
+      "pitch_down": 21,
+      "pitch_up": 2
+    },
+    "license": {
+      "CC BY 4.0": 45,
+      "CC BY-SA 3.0": 3,
+      "CC BY-SA 4.0": 106,
+      "CC BY-SA 2.0": 16,
+      "CC0 1.0": 7,
+      "CC BY 2.0": 67,
+      "Public Domain Mark 1.0": 5,
+      "CC BY 3.0": 2
+    },
+    "pose_reliable": {
+      "True": 251
+    },
+    "low_blur_below_50.0": [
+      "IMG000098",
+      "IMG000121",
+      "IMG000146",
+      "IMG000247",
+      "IMG000278",
+      "IMG000298",
+      "IMG000311",
+      "IMG000332",
+      "IMG000375",
+      "IMG000378"
+    ],
+    "duplicate_sha": {},
+    "missing_manifest_fields": {}
+  }
+}
