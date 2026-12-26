@@ -35,16 +35,28 @@ CATEGORY_EXPRESSION = {
     "Smirking": "contempt",
     "Smugness": "contempt",
     "Rolling eyes": "contempt",
+    "Contempt": "contempt",
+    "Sneers": "contempt",
+    "Pouting": "contempt",
     "Snarl": "disgust",
+    "Disgust": "disgust",
+    "Grimacing": "disgust",
+    "Fear": "fear",
+    "Bulging eyes": "fear",
     "Sadness": "sad",
     "Regret": "sad",
+    "Human sadness": "sad",
+    "Crying": "sad",
     "Shocked": "surprised",
     "Surprise": "surprised",
+    "Surprise in humans": "surprised",
+    "Surprised men": "surprised",
+    "Surprised women": "surprised",
     "Wide open eyes": "surprised",
-    "Bulging eyes": "fear",
     "Portrait photographs of people smiling": "smile",
     "Smiles": "smile",
     "Facial expressions": "neutral",
+    "Visual Storytelling with Human Expressions": "neutral",
     "Faces from Wiki Indaba 2023": "neutral",
     "Faces from Wiki Indaba 2019": "neutral",
     "Faces from Wiki Indaba 2018": "neutral",
@@ -55,11 +67,24 @@ TITLE_HINT = [
     ("angry", "angry"), ("scowl", "angry"), ("frown", "angry"), ("anger", "angry"),
     ("sad", "sad"), ("cry", "sad"), ("tear", "sad"), ("sorrow", "sad"),
     ("surpris", "surprised"), ("shock", "surprised"), ("astonish", "surprised"),
-    ("fear", "fear"), ("scared", "fear"), ("terror", "fear"),
+    ("fear", "fear"), ("scared", "fear"), ("terror", "fear"), ("afraid", "fear"),
     ("disgust", "disgust"), ("sick", "disgust"), ("gag", "disgust"),
     ("smirk", "contempt"), ("contempt", "contempt"), ("disdain", "contempt"),
+    ("sneer", "contempt"), ("scorn", "contempt"), ("pout", "contempt"),
     ("think", "thinking"), ("pensive", "thinking"), ("ponder", "thinking"),
 ]
+
+# 明显非真人摄影/非表情素材的标题关键词，减少无效下载与目视复核负担
+TITLE_EXCLUDE = re.compile(
+    r"(painting|engraving|etching|lithograph|woodcut|drawing|sketch|caricature|"
+    r"cartoon|illustration|statue|sculpture|bust of|manuscript|woodblock|"
+    r"darwin|wellcome|plate [ivx\d]|expression of the emotions|met dp|"
+    r"sgn-|sign language|diagram|chart|logo|emoji|meme|ai[- ]generated|"
+    r"midjourney|stable diffusion|dall-e|cat\b|dog\b|horse\b|bird\b|"
+    r"cow\b|monkey\b|lion\b|tiger\b|frog\b|animal|puppy|kitten|"
+    r"\.(pdf|ogg|webm|svg|gif)$)",
+    re.I,
+)
 
 ALLOWED_LICENSE = re.compile(r"^(public domain|cc0|cc by(?:-sa)?(?:\s+\d[\d.]*)?|pdm)", re.I)
 TAG_RE = re.compile(r"<[^>]+>")
@@ -126,6 +151,8 @@ def fetch_category(cat: str, limit: int, pages: int = 1) -> list[dict]:
                 continue
             artist = clean_text(em.get("Artist", {}).get("value", ""))[:120] or "Wikimedia Commons contributor"
             title = page.get("title", "")[5:]
+            if TITLE_EXCLUDE.search(title):
+                continue
             expr = CATEGORY_EXPRESSION[cat]
             if expr == "neutral":
                 low = title.lower()
@@ -241,6 +268,20 @@ def main() -> None:
                 rows.append(r)
             if i % 50 == 0:
                 print("下载进度 %d/%d，合格 %d" % (i, len(tasks), len(rows)))
+
+    # 与已交付库 SHA 去重，避免重复图换编号入库
+    local_csv = repo / "phase2" / "C_dataset" / "dev_sample" / "本地素材清单.csv"
+    known_sha: set[str] = set()
+    if local_csv.exists():
+        with local_csv.open(encoding="utf-8-sig", newline="") as f:
+            known_sha = {r.get("sha256", "") for r in csv.DictReader(f) if r.get("sha256")}
+    before = len(rows)
+    dup = [r for r in rows if r["sha256"] in known_sha]
+    for r in dup:
+        (pool / (r["image_id"] + ".jpg")).unlink(missing_ok=True)
+    rows = [r for r in rows if r["sha256"] not in known_sha]
+    if dup:
+        print("与现有库 SHA 去重剔除 %d 张" % len(dup))
 
     rows.sort(key=lambda r: r["image_id"])
     fields = ["image_id", "expression", "angle", "width", "height", "blur_score",

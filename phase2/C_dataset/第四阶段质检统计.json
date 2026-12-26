@@ -13,46 +13,47 @@
     "无重复SHA": true
   },
   "stats": {
-    "total": 251,
-    "pruned_total": 168,
+    "total": 307,
+    "pruned_total": 231,
     "expression": {
-      "sad": 21,
+      "sad": 22,
       "thinking": 10,
-      "neutral": 117,
+      "neutral": 134,
       "happy": 37,
-      "contempt": 7,
+      "contempt": 20,
       "angry": 14,
-      "disgust": 7,
+      "disgust": 9,
       "smile": 17,
-      "fear": 8,
-      "surprised": 13
+      "fear": 13,
+      "surprised": 31
     },
     "pose_class": {
-      "front": 173,
-      "mild": 78
+      "front": 209,
+      "mild": 98
     },
     "angle_yaw": {
-      "front": 196,
-      "yaw_left_15": 25,
-      "yaw_right_15": 30
+      "front": 234,
+      "yaw_left_15": 36,
+      "yaw_right_15": 37
     },
     "angle_pitch": {
-      "level": 228,
-      "pitch_down": 21,
-      "pitch_up": 2
+      "level": 281,
+      "pitch_down": 23,
+      "pitch_up": 3
     },
     "license": {
-      "CC BY 4.0": 45,
-      "CC BY-SA 3.0": 3,
-      "CC BY-SA 4.0": 106,
-      "CC BY-SA 2.0": 16,
-      "CC0 1.0": 7,
-      "CC BY 2.0": 67,
-      "Public Domain Mark 1.0": 5,
-      "CC BY 3.0": 2
+      "CC BY 4.0": 64,
+      "CC BY-SA 3.0": 6,
+      "CC BY-SA 4.0": 113,
+      "CC BY-SA 2.0": 21,
+      "CC0 1.0": 8,
+      "CC BY 2.0": 81,
+      "Public Domain Mark 1.0": 9,
+      "CC BY 3.0": 4,
+      "CC BY-SA 2.5": 1
     },
     "pose_reliable": {
-      "True": 251
+      "True": 307
     },
     "low_blur_below_50.0": [
       "IMG000098",
@@ -64,7 +65,11 @@
       "IMG000311",
       "IMG000332",
       "IMG000375",
-      "IMG000378"
+      "IMG000378",
+      "IMG000679",
+      "IMG000688",
+      "IMG000754",
+      "IMG000886"
     ],
     "duplicate_sha": {},
     "missing_manifest_fields": {}
