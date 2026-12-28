@@ -159,10 +159,10 @@ for (const r of REGIONS) {
   REGION_DIMS[r.key] = BLENDSHAPE_ORDER.filter((n) => regionOf(n) === r.key);
 }
 
-/** 参数基础权重（需求 8.1）：eyeLook* 8 项 = 0.3，_neutral = 0，其余 = 1.0 */
+/** 参数基础权重：视线 eyeLook* 8 项不参与检索（权重 0）、_neutral = 0，其余 = 1.0（与 C/D 的 43 项口径一致） */
 export function baseWeightOf(name) {
   if (name === '_neutral') return 0;
-  if (name.startsWith('eyeLook')) return 0.3;
+  if (name.startsWith('eyeLook')) return 0;
   return 1.0;
 }
 

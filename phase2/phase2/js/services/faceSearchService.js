@@ -1,72 +1,143 @@
 /**
- * faceSearchService —— 检索算法接口层（接口预留，算法由 D 组/算法组实现）
+ * faceSearchService —— 检索接口层（第三阶段：调用 D 组的本地 Python 后端）
  *
- * 原型阶段算法约定（需求 8.1，加权余弦相似度）：
- *   score = dot(normalize(X * w), normalize(q * w))    # 对非负 52 维，score ∈ [0,1]
- *   w[i]  = 参数基础权重 × 所在区域权重
- *   参数基础权重：eyeLook* 8 项 = 0.3，_neutral = 0，其余 = 1.0（见 blendshapeSpec.baseWeightOf）
- *   区域权重：局部检索时仅所选区域维度参与，未选区域权重为 0，并与区域权重滑块（0~2）相乘
+ * 数据流：
+ *   浏览器内识别（MediaPipe WASM）→ 52 维表情参数 + 姿态
+ *   → POST {API_BASE}/api/search（只发特征，不发原图/视频帧）
+ *   → 返回 [{assetId, score, poseDiff, path, imageUrl}] → 结果网格显示真实图片
  *
- * 数据完整性规则（需求 8.1）：
- *   - 缺失参数不补 0：该维权重按 0 处理，用有效权重和归一化；
- *   - 52 项全缺的素材判为不可检索（不可当成 0 分混进结果）；
- *   - 相似度百分比 = Math.round(score * 100)，文案为「相似度」（系统排序分，
- *     不是统计概率，也不是人脸身份相似度）。
+ * 接口契约（见 phase2/D_retrieval/给B的对接说明.md）：
+ *   请求 body：{ query: { parameters: (number|null)[52], pose: {yaw,pitch,roll}|null },
+ *                options: { mode, regions?, regionWeights?, angle?, minSimilarity, limit, sort } }
+ *   返回：{ source:'backend', status:'ok'|'error', results:[...], meta:{...} }
  *
- * 流程（需求 8.5）：
- *   头部角度硬过滤（与相似度独立，先过滤） → 加权余弦打分 → 最低相似度阈值 → 排序 → limit
- *   排序：默认 score 降序；'pose-diff-first'（姿态差异优先）只作为附加排序键，不改变角度筛选取舍。
- *
- * ─────────────────────────── 接入指引（TODO，D 组/算法组） ───────────────────────────
- * 在 search() 内实现上述原型算法（本仓库 demoFaceAssets 即为同结构数据），
- * 或改为调用 D 组后端检索接口（原型算法与后端算法二选一，不混算）。
+ * 口径：
+ *   - 数据保留 52 项；相似度默认只用 43 项（排除 _neutral 与视线 eyeLook*），由后端统一计算；
+ *   - 视线 eyeLook* 不参与检索（权重恒为 0），中性基准 _neutral 同样不参与；
+ *   - 网页端只做参数采集/编辑与展示，不在前端重复实现相似度算法。
+ *   - 图片地址由后端返回（imageUrl），网页不保存、不上传用户原始照片。
  */
 
-/**
- * search(query, options) 契约
- *
- * @param {Object} query
- * @param {(number|null)[]} query.parameters  完整 52 维检索参数（searchParameters，按 BLENDSHAPE_ORDER）
- * @param {{yaw,pitch,roll}|null} query.pose  目标姿态（优先用快照姿态；单位度）
- *
- * @param {Object} options
- * @param {'overall'|'partial'} options.mode
- * @param {string[]} options.regions                  局部模式选中的区域 key（brow/eye/nose/mouth/cheek）
- * @param {Object} options.regionWeights              { brow: 0~2, eye: ..., nose: ..., mouth: ..., cheek: ... }
- * @param {Object} options.angle                      { yaw:[min,max], pitch:[min,max], roll:[min,max],
- *                                                     tolerance: 度, unknownPolicy: 'exclude'|'include' }
- * @param {number} options.minSimilarity              最低相似度阈值（0~1，默认 0.70）
- * @param {number} options.limit                      结果数量（20/50/100）
- * @param {'similarity-desc'|'pose-diff-first'} options.sort
- *
- * @returns {Promise<{
- *   source: 'local-prototype'|'backend',
- *   status: 'ok'|'unimplemented'|'error',
- *   results: Array<{ assetId: string, score: number, poseDiff: number|null }>,
- *   meta: { message?: string, elapsedMs?: number, filteredByAngle?: number, excludedIncomplete?: number }
- * }>}
- */
+import { APP_CONFIG } from '../constants/appConfig.js';
 
-import { faceAssetRepository } from './faceAssetRepository.js';
+/** B 界面 5 个区域 → D 后端 REGIONS_C 的组名（eye=眼睑组，gaze 不参与；mouth 含下颌 jaw） */
+const B_TO_BACKEND_REGIONS = {
+  brow: ['brow'],
+  eye: ['eyelid'],
+  nose: ['nose'],
+  mouth: ['mouth', 'jaw'],
+  cheek: ['cheek'],
+};
+
+function buildBackendOptions(options = {}) {
+  const mode = options.mode === 'partial' ? 'partial' : 'overall';
+  const out = {
+    mode,
+    minSimilarity: typeof options.minSimilarity === 'number' ? options.minSimilarity : 0,
+    limit: options.limit ?? 20,
+    sort: options.sort ?? 'similarity-desc',
+  };
+
+  if (mode === 'partial') {
+    const regions = Array.isArray(options.regions) ? options.regions : [];
+    const backendRegions = [];
+    const weights = {};
+    for (const key of regions) {
+      const mapped = B_TO_BACKEND_REGIONS[key] || [];
+      const w = options.regionWeights?.[key] ?? 1;
+      for (const name of mapped) {
+        backendRegions.push(name);
+        weights[name] = w;
+      }
+    }
+    out.regions = [...new Set(backendRegions)];
+    out.regionWeights = weights;
+  }
+
+  // 角度筛选只在用户设置/选择时由上层传入；未传 = 不筛选
+  if (options.angle) out.angle = options.angle;
+  return out;
+}
 
 export const faceSearchService = {
   /**
-   * TODO(D 组/算法组)：实现加权余弦原型算法，或对接后端检索接口。
-   * 当前为接口占位实现：返回 status='unimplemented'，界面会如实显示
-   * 「检索算法未接入」，不会用假数据冒充检索结果（需求十四/验收标准）。
+   * @param {{parameters:(number|null)[], pose:{yaw:number,pitch:number,roll:number}|null}} query
+   * @param {Object} options 见 searchController.runSearch
+   * @returns {Promise<{source:'backend', status:'ok'|'error', results:Array, meta:Object}>}
    */
   async search(query, options) {
-    void query; void options;
-    const elapsedMs = 0;
-    return {
-      source: 'local-prototype',
-      status: 'unimplemented',
-      results: [],
-      meta: {
-        message: '检索算法尚未接入：请在 faceSearchService.search() 中实现加权余弦原型算法（需求 8.1），或对接 D 组后端检索接口。',
-        elapsedMs,
-        assetCount: faceAssetRepository.count,
+    const base = String(APP_CONFIG.API_BASE || '').replace(/\/+$/, '');
+    const emptyMeta = { message: '', elapsedMs: 0 };
+
+    if (!base) {
+      return {
+        source: 'backend', status: 'error', results: [],
+        meta: { ...emptyMeta, message: '未配置检索后端地址（APP_CONFIG.API_BASE）。' },
+      };
+    }
+    const parameters = query?.parameters;
+    if (!Array.isArray(parameters) || parameters.length !== 52) {
+      return {
+        source: 'backend', status: 'error', results: [],
+        meta: { ...emptyMeta, message: '检索参数必须是 52 项（当前 ' + (Array.isArray(parameters) ? parameters.length : 0) + ' 项）。' },
+      };
+    }
+
+    const body = {
+      query: {
+        parameters: parameters.map((v) => (typeof v === 'number' && Number.isFinite(v) ? v : null)),
+        pose: query?.pose ?? null,
       },
+      options: buildBackendOptions(options),
     };
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    const t0 = performance.now();
+    try {
+      const res = await fetch(`${base}/api/search`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        throw new Error(`检索后端返回 HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const elapsedMs = Math.round(performance.now() - t0);
+
+      if (!data || data.status !== 'ok') {
+        return {
+          source: 'backend', status: 'error', results: [],
+          meta: { ...(data?.meta || {}), elapsedMs, message: data?.meta?.message || '检索服务返回异常。' },
+        };
+      }
+
+      const results = (Array.isArray(data.results) ? data.results : []).map((r) => ({
+        ...r,
+        imageUrl: r.imageUrl || `${base}/api/image/${encodeURIComponent(r.assetId)}`,
+      }));
+      return {
+        source: 'backend',
+        status: 'ok',
+        results,
+        meta: { ...(data.meta || {}), elapsedMs },
+      };
+    } catch (err) {
+      const aborted = err?.name === 'AbortError';
+      return {
+        source: 'backend', status: 'error', results: [],
+        meta: {
+          ...emptyMeta,
+          elapsedMs: Math.round(performance.now() - t0),
+          message: aborted
+            ? `检索后端响应超时（${base}）。请确认 D 组后端已启动后重试。`
+            : `无法连接检索后端（${base}）。请确认 D 组后端已启动后重试。`,
+        },
+      };
+    } finally {
+      clearTimeout(timer);
+    }
   },
 };

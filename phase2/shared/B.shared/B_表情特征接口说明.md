@@ -3,8 +3,8 @@
 > 提供者：B（应用开发与系统集成）
 > 日期：2026-12-16
 > 适用：C 组素材特征提取与入库、D 组检索算法与后端、A 组统一接口规范
-> 权威实现：浏览器端 `phase2/js/services/faceDetector.js`、`phase2/js/constants/blendshapeSpec.js`、
-> `phase2/js/constants/poseConfig.js`；Python 端 `phase1/B_mediapipe/expression_features.py`
+> 权威实现：浏览器端 `phase2/phase2/js/services/faceDetector.js`、`phase2/phase2/js/constants/blendshapeSpec.js`、
+> `phase2/phase2/js/constants/poseConfig.js`；Python 参考实现随阶段一归档移出本精简仓库，接口以本说明与样例 JSON 为准。
 
 ## 1. 模型版本（必须锁死）
 
@@ -13,8 +13,8 @@
 | 模型文件 | `face_landmarker.task`（MediaPipe Face Landmarker，float16，v1） |
 | 模型标识 | `face_landmarker_float16_v1` |
 | SHA256 | `64184E229B263107BC2B804C6625DB1341FF2BB731874B0BCC2FE6544E0BC9FF` |
-| 浏览器端 | `@mediapipe/tasks-vision` **1.4.0**（本地 vendored，`phase2/assets/vendor/tasks-vision/`） |
-| 后端参考实现 | Python + `mediapipe` 1.1.0（`phase1/B_mediapipe/expression_features.py`） |
+| 浏览器端 | `@mediapipe/tasks-vision` **1.4.0**（本地打包/内嵌在 `phase2/phase2/js/standalone/`；源 vendor 已移出，许可证见 `phase2/phase2/assets/licenses/tasks-vision/`） |
+| 后端参考实现 | Python + `mediapipe` 1.1.0（阶段一参考实现已移出；同源算法与输出格式以本说明与样例 JSON 为准） |
 | 输出开关 | `outputFaceBlendshapes=true`、`outputFacialTransformationMatrixes=true` |
 | 输出规模 | 每张脸：52 个 blendshape + 478 个关键点（468 网格 + 10 虹膜）+ 1 个 4×4 面部变换矩阵 |
 
@@ -47,14 +47,14 @@
 | 8 | `cheekSquintRight` | 右面颊收紧 | 面颊 | 1.0 |
 | 9 | `eyeBlinkLeft` | 左眼闭合 | 眼部 | 1.0 |
 | 10 | `eyeBlinkRight` | 右眼闭合 | 眼部 | 1.0 |
-| 11 | `eyeLookDownLeft` | 左眼向下看 | 眼部 | 0.3 |
-| 12 | `eyeLookDownRight` | 右眼向下看 | 眼部 | 0.3 |
-| 13 | `eyeLookInLeft` | 左眼向内看 | 眼部 | 0.3 |
-| 14 | `eyeLookInRight` | 右眼向内看 | 眼部 | 0.3 |
-| 15 | `eyeLookOutLeft` | 左眼向外看 | 眼部 | 0.3 |
-| 16 | `eyeLookOutRight` | 右眼向外看 | 眼部 | 0.3 |
-| 17 | `eyeLookUpLeft` | 左眼向上看 | 眼部 | 0.3 |
-| 18 | `eyeLookUpRight` | 右眼向上看 | 眼部 | 0.3 |
+| 11 | `eyeLookDownLeft` | 左眼向下看 | 眼部 | 0（视线不参与检索） |
+| 12 | `eyeLookDownRight` | 右眼向下看 | 眼部 | 0（视线不参与检索） |
+| 13 | `eyeLookInLeft` | 左眼向内看 | 眼部 | 0（视线不参与检索） |
+| 14 | `eyeLookInRight` | 右眼向内看 | 眼部 | 0（视线不参与检索） |
+| 15 | `eyeLookOutLeft` | 左眼向外看 | 眼部 | 0（视线不参与检索） |
+| 16 | `eyeLookOutRight` | 右眼向外看 | 眼部 | 0（视线不参与检索） |
+| 17 | `eyeLookUpLeft` | 左眼向上看 | 眼部 | 0（视线不参与检索） |
+| 18 | `eyeLookUpRight` | 右眼向上看 | 眼部 | 0（视线不参与检索） |
 | 19 | `eyeSquintLeft` | 左眼眯起 | 眼部 | 1.0 |
 | 20 | `eyeSquintRight` | 右眼眯起 | 眼部 | 1.0 |
 | 21 | `eyeWideLeft` | 左眼睁大 | 眼部 | 1.0 |
@@ -89,9 +89,16 @@
 | 50 | `noseSneerLeft` | 左皱鼻 | 鼻部 | 1.0 |
 | 51 | `noseSneerRight` | 右皱鼻 | 鼻部 | 1.0 |
 
-> 检索区域口径（第二阶段统一）：眉部=`brow*`(5)、眼部=`eye*`(14，含 `eyeLook*` 8 项)、
-> 鼻部=`nose*`(2)、嘴部=`mouth*`(23)+`jaw*`(4)=27、面颊=`cheek*`(3)；`_neutral` 不属于任何区域。
-> 上表的“默认基础权重”是原型阶段的检索约定（D 组可以在此基础上调整权重，但 `_neutral` 不应参与打分）。
+> 检索区域口径：数据保留完整 52 项，但相似度默认只使用 **43 项**：`_neutral`（索引 0）与
+> 视线 gaze（`eyeLook*`，索引 11–18）**不参与检索（权重恒为 0）**。这与 C 组 `active_dims`（43 项）
+> 和 D 组 `blendshape_names.py` 一致。
+>
+> 区域分组按 C/D 的统一口径（8 组）：`brow` 眉(5)、`cheek` 面颊(3)、`eyelid` 眼睑
+> (`eyeBlink*`/`eyeSquint*`/`eyeWide*`，6 项)、`gaze` 视线(8，不参与)、`jaw` 下颌(4)、
+> `mouth` 嘴(23)、`nose` 鼻(2)、`neutral` 中性(1，不参与)。B 的网页仍按原界面显示 5 个区域
+> （眉/眼/鼻/嘴/面颊），局部检索时映射为 `眼睛→eyelid`、`嘴部→mouth+jaw`；`gaze` 任何情况下都不参与。
+> 上表“默认基础权重”给 C/D 对齐用；整体/局部检索均为 `_neutral`=0、`eyeLook*`=0、其余=1.0
+> （再乘以区域权重）。
 
 ## 3. 头部姿态（角度）的表示方式
 
@@ -116,7 +123,7 @@
 
 ### 4.1 Python / JSON（入库与检索的权威格式）
 
-字段见 `phase1/B_mediapipe/README.md` 第 4 节，`schema_version 1.1`。摘要：
+字段见本目录 `B_表情特征样例.json`，`schema_version 1.1`。摘要：
 
 ```json
 {
@@ -174,8 +181,7 @@ C 组入库时用 `blendshape_vector`（或按名称取的 `blendshapes`）与 `
 
 ## 5. 实际输出样例（真实检测结果）
 
-- Python 端完整样例：`phase2/shared/B_表情特征样例.json`（输入
-  `phase1/B_mediapipe/samples/portrait_demo.jpg`，同源图片）
+- Python 端完整样例：`phase2/shared/B_表情特征样例.json`（原始输入图随阶段一归档移出；样例值保留）
 - 浏览器端完整对象样例：`phase2/shared/B_faceDetector_result_sample.json`
 
 关键值核对（同一张 `portrait_demo.jpg`，Python 1.1.0 与浏览器 tasks-vision 1.4.0 对比）：

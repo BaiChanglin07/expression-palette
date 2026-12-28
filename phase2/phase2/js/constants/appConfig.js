@@ -6,22 +6,25 @@
  */
 
 function readApiBase() {
-  // 本地 Python 后端（FastAPI，B/D 组）地址；未配置时为空 → 浏览器原型模式。
-  // 可通过 window.__AFRS_API_BASE__ 注入，或 localStorage['afrs.apiBase'] 配置，例如 http://127.0.0.1:8000
+  // 本地 Python 检索后端（D 组 server.py，默认 http://localhost:5000）。
+  // 识别仍在浏览器内完成；后端只接收 52 维特征 + 姿态并返回检索结果，不接收原图。
+  // 如需改地址：window.__AFRS_API_BASE__ 或 localStorage['afrs.apiBase']。
   try {
     const injected = typeof window !== 'undefined' ? window.__AFRS_API_BASE__ : '';
     if (injected) return String(injected).replace(/\/+$/, '');
     const saved = localStorage.getItem('afrs.apiBase');
     if (saved) return String(saved).replace(/\/+$/, '');
   } catch { /* localStorage 不可用时忽略 */ }
-  return '';
+  return 'http://localhost:5000';
 }
 
-/** 资源根目录（相对本模块解析，保证从任意页面路径/后端托管路径都能找到本地资源） */
-const ASSET_ROOT = new URL('../../assets/', import.meta.url).href;
+/** 资源根目录（相对页面解析，保证 file:// 直接打开与普通 HTTP 服务都能找到本地资源） */
+const ASSET_ROOT = typeof document !== 'undefined'
+  ? new URL('assets/', document.baseURI).href
+  : new URL('../../assets/', 'http://localhost/').href;
 
 export const APP_CONFIG = {
-  /** 本地后端地址；空 = 未接入，页面显示「浏览器原型模式」 */
+  /** 本地检索后端地址（可用 window/localStorage 覆盖） */
   API_BASE: readApiBase(),
 
   /** MediaPipe 模型（B 组提供：face_landmarker.task float16 v1） */
@@ -44,9 +47,9 @@ export const APP_CONFIG = {
   IMAGE_ACCEPT: ['image/jpeg', 'image/png', 'image/webp'],
   IMAGE_EXT_HINT: 'jpg / jpeg / png / webp',
 
-  /** 结果数量选项与默认最低相似度（需求 8.4） */
+  /** 结果数量选项与默认最低相似度（第三阶段联调先用 0，保证有真实参考图可出；可在筛选面板调高） */
   PAGE_SIZE_OPTIONS: [20, 50, 100],
-  DEFAULT_MIN_SIMILARITY: 0.7,
+  DEFAULT_MIN_SIMILARITY: 0.0,
 
   /** 本地存储 key 前缀（只存数字参数 / 收藏 id / 偏好，不存任何画面） */
   STORAGE_PREFIX: 'afrs.',

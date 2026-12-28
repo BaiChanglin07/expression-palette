@@ -14,9 +14,8 @@
  *  - VIDEO 模式节流约 10fps（APP_CONFIG.DETECT_INTERVAL_MS），检测器只创建一次；
  *  - IMAGE 模式：0 张脸 → 返回 faceCount=0；>1 张脸 → 使用面积最大的一张并置 multipleFaces=true；
  *  - 姿态：facialTransformationMatrixes → matrixToPoseDeg()（集中一处，符号可调）；
- *  - 正式系统的识别由本地 Python 后端（FastAPI + mediapipe 1.1.0，复用 B 的
- *    expression_features.py）返回同一份 52 维结构；接入后端后以 Python 结果为准，
- *    不与浏览器 WASM 链路混用。本文件实现的是浏览器原型模式（source='wasm'）。
+ *  - 第三阶段起识别固定在浏览器内完成（本文件），D 组的 Python 后端只负责检索：
+ *    网页只把 52 维参数 + 姿态发给本机检索接口，**不发送原始图片/视频帧**。
  *
  * 版本记录：
  *  - MediaPipe 模型：face_landmarker_float16_v1（SHA256 见 APP_CONFIG.MODEL_SHA256）
@@ -26,7 +25,7 @@
  * COLUMN_MAJOR 默认一致），由 poseConfig.matrixToPoseDeg 按此约定读取。
  */
 
-import { APP_CONFIG, hasBackend } from '../constants/appConfig.js';
+import { APP_CONFIG } from '../constants/appConfig.js';
 import { BLENDSHAPE_ORDER } from '../constants/blendshapeSpec.js';
 import { matrixToPoseDeg } from '../constants/poseConfig.js';
 
@@ -91,10 +90,31 @@ function normalizeLandmarks(rawLandmarks) {
   return rawLandmarks.map((p) => ({ x: p.x, y: p.y, z: p.z ?? 0 }));
 }
 
+/** file:// 直接打开的单文件版：模型/WASM 以 base64 嵌入，绕过浏览器禁止读取本地文件的限制 */
+let standaloneModelBytes = null;
+function standaloneAssets() {
+  const s = globalThis.__AFRS_STANDALONE__;
+  if (!s) return null;
+  if (!standaloneModelBytes && s.modelBase64) {
+    const bin = atob(s.modelBase64);
+    standaloneModelBytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) standaloneModelBytes[i] = bin.charCodeAt(i);
+  }
+  return {
+    modelBytes: standaloneModelBytes,
+    wasmLoaderDataUrl: s.wasmLoaderBase64 ? `data:text/javascript;base64,${s.wasmLoaderBase64}` : null,
+    wasmBinaryDataUrl: s.wasmBinaryBase64 ? `data:application/wasm;base64,${s.wasmBinaryBase64}` : null,
+  };
+}
+
 /** 构造 FaceLandmarker 选项（VIDEO / IMAGE 两个实例共用同一模型与输出开关） */
 function optionsFor(runningMode, numFaces) {
+  const standalone = standaloneAssets();
+  const baseOptions = { delegate: 'CPU' };
+  if (standalone?.modelBytes) baseOptions.modelAssetBuffer = standalone.modelBytes;
+  else baseOptions.modelAssetPath = APP_CONFIG.MODEL_URL;
   return {
-    baseOptions: { modelAssetPath: APP_CONFIG.MODEL_URL, delegate: 'CPU' },
+    baseOptions,
     runningMode,
     numFaces,
     outputFaceBlendshapes: true,
@@ -129,15 +149,10 @@ export const faceDetector = {
     if (initPromise) return initPromise;
 
     initPromise = (async () => {
-      if (hasBackend()) {
-        this.status = 'unavailable';
-        this.lastError = '本地后端模式尚未接入（faceDetector 当前为浏览器原型模式）';
-        return { status: this.status, modelFileReady: this.modelFileReady, message: this.lastError };
-      }
-
       this.status = 'loading';
       this.lastError = null;
-      this.modelFileReady = await checkModelFile();
+      const standalone = standaloneAssets();
+      this.modelFileReady = standalone?.modelBytes ? true : await checkModelFile();
       if (!this.modelFileReady) {
         this.status = 'unavailable';
         this.lastError = `模型未配置：请将 B 组提供的 face_landmarker.task 放到 ${APP_CONFIG.MODEL_URL}`;
@@ -145,11 +160,20 @@ export const faceDetector = {
       }
 
       try {
-        const vision = await import(APP_CONFIG.TASKS_VISION_MODULE);
+        // file:// 单文件版用内嵌的 vision_bundle（全局 AFRSVision）；普通服务版动态 import 本地 ESM
+        const vision = globalThis.AFRSVision || await import(APP_CONFIG.TASKS_VISION_MODULE);
         if (!vision?.FilesetResolver || !vision?.FaceLandmarker) {
           throw new Error('tasks-vision 模块缺少 FilesetResolver / FaceLandmarker');
         }
-        const fileset = await vision.FilesetResolver.forVisionTasks(APP_CONFIG.WASM_DIR);
+        let fileset;
+        if (standalone?.wasmLoaderDataUrl && standalone?.wasmBinaryDataUrl) {
+          fileset = {
+            wasmLoaderPath: standalone.wasmLoaderDataUrl,
+            wasmBinaryPath: standalone.wasmBinaryDataUrl,
+          };
+        } else {
+          fileset = await vision.FilesetResolver.forVisionTasks(APP_CONFIG.WASM_DIR);
+        }
         videoLM = await vision.FaceLandmarker.createFromOptions(
           fileset, optionsFor('VIDEO', 1),
         );

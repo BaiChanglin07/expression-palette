@@ -52,7 +52,7 @@ def add_cors(response):
 
 
 def load_library():
-    """启动时把 C 的最新素材库读进内存（当前 258 条，随 C 扩库自动更新）。"""
+    """启动时把 C 的最新素材库读进内存（当前 315 条，随 C 扩库自动更新）。"""
     records = []
     if not LIBRARY_FILE.exists():
         return records

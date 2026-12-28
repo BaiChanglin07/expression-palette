@@ -1,6 +1,6 @@
 # 检索后端对接说明（给 B / 帮 B 接的 AI 看）
 
-后端已经写好并跑通了，B 前端只要把检索请求改成调这个接口就行。**本次联调只接"整体检索"这一条**，先跑通上传照片→出图。
+后端已经写好并跑通了，B 前端只要把检索请求改成调这个接口就行。当前前端已接入整体检索、局部检索（区域与权重）、角度筛选和最低相似度；本说明保留接口约定与联调方法。
 
 ## 一、启动后端
 
@@ -11,7 +11,7 @@ python server.py
 
 看到这几行就成了：
 ```
-检索服务启动中 ... 素材库 258 条
+检索服务启动中 ... 素材库 315 条
 素材文件：.../phase2/C_dataset/dev_sample/features.jsonl
 图片目录：.../phase2/C_dataset/dev_sample/images （存在）
 检索接口：http://localhost:5000/api/search
@@ -22,7 +22,7 @@ python server.py
 
 **后端直接读 C 的最新库**（`phase2/C_dataset/dev_sample/features.jsonl`），D 这边不再另存特征拷贝。C 以后扩库，后端重启就自动跟上，不用手动同步。
 
-联调前先访问 `http://localhost:5000/api/health`，返回 `{"status":"ok","librarySize":258,"imageDirExists":true}` 就说明后端活着、C 的最新素材读到了、图片目录能访问（条数会随 C 扩库增长，以实际返回为准）。
+联调前先访问 `http://localhost:5000/api/health`，返回 `{"status":"ok","librarySize":315,"imageDirExists":true}` 就说明后端活着、C 的最新素材读到了、图片目录能访问（条数会随 C 扩库增长，以实际返回为准）。
 
 ## 二、前端怎么调
 
@@ -101,7 +101,7 @@ results.filter(r => r.assetId !== queryImageId).forEach(r => {
 | 图片接口（打开真实图） | ✅ 已实现 |
 | 局部检索 / 区域权重 | ✅ 引擎已支持，传 `mode:'partial'` + `regions` + `regionWeights` |
 | 角度筛选 | ✅ 已实现，C 的素材都带真实 pose，传 `angle` 即可 |
-| 素材库 | 直接读 C 最新库 `phase2/C_dataset/dev_sample/features.jsonl`（当前 258 条，随 C 扩库自动更新），图片在同目录 `images/` |
+| 素材库 | 直接读 C 最新库 `phase2/C_dataset/dev_sample/features.jsonl`（当前 315 条，随 C 扩库自动更新），图片在同目录 `images/` |
 
 ## 七、文件清单
 
@@ -110,6 +110,6 @@ results.filter(r => r.assetId !== queryImageId).forEach(r => {
 | `server.py` | Flask 服务：`/api/search`、`/api/health`、`/api/image/<id>` |
 | `search_engine.py` | 检索引擎（加权余弦、局部、权重、角度、排序） |
 | `blendshape_names.py` | 52 项参数顺序 + 43 维掩码 + 8 组区域（跟 B/C 对齐） |
-| `features.jsonl` | 已移除；后端直接读 C 的 `phase2/C_dataset/dev_sample/features.jsonl`（当前 258 条） |
+| `features.jsonl` | 旧版历史样例保留但服务不使用；后端直接读 C 的 `phase2/C_dataset/dev_sample/features.jsonl`（当前 315 条） |
 | `接口输入输出样例.md` | 各接口的实测输入输出，照抄即可 |
 | `测试记录.md` | 实测过程与结果 |
