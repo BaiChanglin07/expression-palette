@@ -1122,6 +1122,7 @@
       button.type = "button";
       button.dataset.angle = key;
       button.textContent = label;
+      if (key === "front") button.title = "\u6B63\u9762\uFF1A\u5DE6\u53F3\u8F6C\u5934\u3001\u62AC\u5934\u4F4E\u5934\u3001\u5DE6\u53F3\u6B6A\u5934\u4E09\u8F74\u5747\u5728 \xB115\xB0 \u5185";
       button.addEventListener("click", () => {
         state.angle = key;
         resetAngleSliders();
@@ -1212,7 +1213,13 @@
   }
   function angleFilterForBackend() {
     if (state.angle === "any") return null;
-    if (state.angle === "front") return { yaw: [-15, 15], tolerance: 0, unknownPolicy: "exclude" };
+    if (state.angle === "front") return {
+      yaw: [-15, 15],
+      pitch: [-15, 15],
+      roll: [-15, 15],
+      tolerance: 0,
+      unknownPolicy: "exclude"
+    };
     if (state.angle === "left") return { yaw: [-180, -15], tolerance: 0, unknownPolicy: "exclude" };
     if (state.angle === "right") return { yaw: [15, 180], tolerance: 0, unknownPolicy: "exclude" };
     if (state.angle === "up") return { pitch: [-180, -15], tolerance: 0, unknownPolicy: "exclude" };
@@ -1221,10 +1228,10 @@
     const pitch = Number($("pitchTarget").value) * POSE_AXES.pitch.sign;
     const roll = Number($("rollTarget").value) * POSE_AXES.roll.sign;
     return {
-      yaw: [yaw, yaw],
-      pitch: [pitch, pitch],
-      roll: [roll, roll],
-      tolerance: ANGLE_TOLERANCE,
+      yaw: [yaw - ANGLE_TOLERANCE, yaw + ANGLE_TOLERANCE],
+      pitch: [pitch - ANGLE_TOLERANCE, pitch + ANGLE_TOLERANCE],
+      roll: [roll - ANGLE_TOLERANCE, roll + ANGLE_TOLERANCE],
+      tolerance: 0,
       unknownPolicy: "exclude"
     };
   }

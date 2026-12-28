@@ -631,6 +631,7 @@ function buildAngleControls() {
     button.type = 'button';
     button.dataset.angle = key;
     button.textContent = label;
+    if (key === 'front') button.title = '正面：左右转头、抬头低头、左右歪头三轴均在 ±15° 内';
     button.addEventListener('click', () => {
       state.angle = key;
       resetAngleSliders();
@@ -729,7 +730,14 @@ function setLocked(next, options = {}) {
 
 function angleFilterForBackend() {
   if (state.angle === 'any') return null;
-  if (state.angle === 'front') return { yaw: [-15, 15], tolerance: 0, unknownPolicy: 'exclude' };
+  // “正面”与 C 的 pose_class=front 一致：yaw / pitch / roll 三轴都必须在 ±15° 内
+  if (state.angle === 'front') return {
+    yaw: [-15, 15],
+    pitch: [-15, 15],
+    roll: [-15, 15],
+    tolerance: 0,
+    unknownPolicy: 'exclude',
+  };
   if (state.angle === 'left') return { yaw: [-180, -15], tolerance: 0, unknownPolicy: 'exclude' };
   if (state.angle === 'right') return { yaw: [15, 180], tolerance: 0, unknownPolicy: 'exclude' };
   if (state.angle === 'up') return { pitch: [-180, -15], tolerance: 0, unknownPolicy: 'exclude' };
@@ -739,10 +747,10 @@ function angleFilterForBackend() {
   const pitch = Number($('pitchTarget').value) * POSE_AXES.pitch.sign;
   const roll = Number($('rollTarget').value) * POSE_AXES.roll.sign;
   return {
-    yaw: [yaw, yaw],
-    pitch: [pitch, pitch],
-    roll: [roll, roll],
-    tolerance: ANGLE_TOLERANCE,
+    yaw: [yaw - ANGLE_TOLERANCE, yaw + ANGLE_TOLERANCE],
+    pitch: [pitch - ANGLE_TOLERANCE, pitch + ANGLE_TOLERANCE],
+    roll: [roll - ANGLE_TOLERANCE, roll + ANGLE_TOLERANCE],
+    tolerance: 0,
     unknownPolicy: 'exclude',
   };
 }
