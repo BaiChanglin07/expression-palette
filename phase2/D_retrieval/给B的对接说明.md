@@ -1,6 +1,6 @@
 # 检索后端对接说明（给 B / 帮 B 接的 AI 看）
 
-后端已经写好并跑通了，B 前端只要把检索请求改成调这个接口就行。当前前端已接入整体检索、局部检索（区域与权重）、角度筛选和最低相似度；本说明保留接口约定与联调方法。
+后端已经写好并跑通了，B 前端按下面的接口调用即可。**第四阶段整体检索、局部检索、区域权重、角度硬筛选、最低相似度全部已支持**，可直接对接完整界面。
 
 ## 一、启动后端
 
@@ -11,7 +11,7 @@ python server.py
 
 看到这几行就成了：
 ```
-检索服务启动中 ... 素材库 315 条
+检索服务启动中 ... 素材库 315 条（以 C 当前库为准）
 素材文件：.../phase2/C_dataset/dev_sample/features.jsonl
 图片目录：.../phase2/C_dataset/dev_sample/images （存在）
 检索接口：http://localhost:5000/api/search
@@ -40,7 +40,7 @@ const res = await fetch('http://localhost:5000/api/search', {
     options: {
       mode: 'overall',
       limit: 20,
-      minSimilarity: 0.0,   // 阶段三先设 0，保证能出图；要筛可后面调高
+      minSimilarity: 0.0,   // 最低相似度，默认 0%，按页面滑杆取值
     },
   }),
 });
@@ -110,6 +110,6 @@ results.filter(r => r.assetId !== queryImageId).forEach(r => {
 | `server.py` | Flask 服务：`/api/search`、`/api/health`、`/api/image/<id>` |
 | `search_engine.py` | 检索引擎（加权余弦、局部、权重、角度、排序） |
 | `blendshape_names.py` | 52 项参数顺序 + 43 维掩码 + 8 组区域（跟 B/C 对齐） |
-| `features.jsonl` | 旧版历史样例保留但服务不使用；后端直接读 C 的 `phase2/C_dataset/dev_sample/features.jsonl`（当前 315 条） |
+| `features.jsonl` | 已停用；后端直接读 C 的 `phase2/C_dataset/dev_sample/features.jsonl`（当前 315 条），D 目录里的旧拷贝（129 条历史样例）不参与服务 |
 | `接口输入输出样例.md` | 各接口的实测输入输出，照抄即可 |
 | `测试记录.md` | 实测过程与结果 |
