@@ -69,20 +69,29 @@ def download(url: str, dest: Path) -> bool:
         return False
 
 
-def quality_ok(path: Path) -> tuple[bool, str]:
-    """基础预检：可解码 + 短边≥300px。返回 (是否合格, 尺寸描述)。"""
+def blur_score(bgr) -> float:
+    """灰度 Laplacian 方差，与阶段一/第四阶段口径一致。"""
+    import cv2
+    import numpy as np
+    g = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    lap = -4 * g[1:-1, 1:-1] + g[:-2, 1:-1] + g[2:, 1:-1] + g[1:-1, :-2] + g[1:-1, 2:]
+    return round(float(lap.var()), 1) if lap.size else 0.0
+
+
+def quality_ok(path: Path) -> tuple[bool, str, str]:
+    """基础预检：可解码 + 短边≥300px。返回 (是否合格, 尺寸描述, blur_score)。"""
     try:
         import cv2
         import numpy as np
         bgr = cv2.imdecode(np.fromfile(str(path), dtype=np.uint8), cv2.IMREAD_COLOR)
         if bgr is None:
-            return False, "decode_error"
+            return False, "decode_error", ""
         h, w = bgr.shape[:2]
         if min(h, w) < 300:
-            return False, "too_small_%dx%d" % (w, h)
-        return True, "%dx%d" % (w, h)
+            return False, "too_small_%dx%d" % (w, h), ""
+        return True, "%dx%d" % (w, h), str(blur_score(bgr))
     except ImportError:
-        return True, "unknown(cv2 missing)"
+        return True, "unknown(cv2 missing)", ""
 
 
 def main() -> None:
@@ -113,7 +122,7 @@ def main() -> None:
         if not download(url, dest):
             nid += 1
             continue
-        good, dims = quality_ok(dest)
+        good, dims, bs = quality_ok(dest)
         if not good:
             dest.unlink(missing_ok=True)
             print("  质量不合格 %s，跳过" % dims)
@@ -125,11 +134,11 @@ def main() -> None:
             "image_id": image_id,
             "expression": it["expression"],
             "angle": "",
-            "width": w, "height": h, "blur_score": "",
+            "width": w, "height": h, "blur_score": bs,
             "source": it["landing_url"],
             "license": license_str(it["license_code"], it["license_version"]),
             "status": "candidate",
-            "notes": "Openverse/Flickr batch1 | %s | %s" % (it.get("title", ""), it["creator"]),
+            "notes": "Openverse/Flickr %s | %s | %s" % (cand_path.stem, it.get("title", ""), it["creator"]),
             "sha256": sha, "storage": "local", "feishu_url": "",
             "url": url, "creator": it["creator"],
             "license_code": it["license_code"], "license_version": it["license_version"],

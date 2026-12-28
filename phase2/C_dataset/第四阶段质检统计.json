@@ -13,31 +13,31 @@
     "无重复SHA": true
   },
   "stats": {
-    "total": 307,
-    "pruned_total": 231,
+    "total": 315,
+    "pruned_total": 246,
     "expression": {
       "sad": 22,
-      "thinking": 10,
+      "thinking": 12,
       "neutral": 134,
-      "happy": 37,
+      "happy": 38,
       "contempt": 20,
-      "angry": 14,
-      "disgust": 9,
-      "smile": 17,
-      "fear": 13,
+      "angry": 15,
+      "disgust": 10,
+      "smile": 19,
+      "fear": 14,
       "surprised": 31
     },
     "pose_class": {
-      "front": 209,
-      "mild": 98
+      "front": 215,
+      "mild": 100
     },
     "angle_yaw": {
-      "front": 234,
+      "front": 241,
       "yaw_left_15": 36,
-      "yaw_right_15": 37
+      "yaw_right_15": 38
     },
     "angle_pitch": {
-      "level": 281,
+      "level": 289,
       "pitch_down": 23,
       "pitch_up": 3
     },
@@ -45,15 +45,15 @@
       "CC BY 4.0": 64,
       "CC BY-SA 3.0": 6,
       "CC BY-SA 4.0": 113,
-      "CC BY-SA 2.0": 21,
+      "CC BY-SA 2.0": 24,
       "CC0 1.0": 8,
-      "CC BY 2.0": 81,
+      "CC BY 2.0": 86,
       "Public Domain Mark 1.0": 9,
       "CC BY 3.0": 4,
       "CC BY-SA 2.5": 1
     },
     "pose_reliable": {
-      "True": 307
+      "True": 315
     },
     "low_blur_below_50.0": [
       "IMG000098",
@@ -69,7 +69,8 @@
       "IMG000679",
       "IMG000688",
       "IMG000754",
-      "IMG000886"
+      "IMG000886",
+      "IMG000967"
     ],
     "duplicate_sha": {},
     "missing_manifest_fields": {}
