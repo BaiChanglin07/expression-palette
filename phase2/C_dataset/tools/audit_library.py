@@ -64,6 +64,14 @@ def main() -> None:
         "pruned_total": len(prune),
         "expression": dict(Counter(r.get("expression", "") for r in features)),
         "pose_class": dict(Counter(r.get("pose_class", "") for r in features)),
+        # 与 B angleFilterForBackend() 快捷角度口径完全一致（独立条件命中数）
+        "quick_angle_b_hits": {
+            "front": sum(all(abs(r["pose"][k]) <= 15 for k in ("yaw", "pitch", "roll")) for r in features),
+            "left": sum(r["pose"]["yaw"] < -15 for r in features),
+            "right": sum(r["pose"]["yaw"] > 15 for r in features),
+            "up": sum(r["pose"]["pitch"] < -15 for r in features),
+            "down": sum(r["pose"]["pitch"] > 15 for r in features),
+        },
         "angle_yaw": dict(Counter((r.get("angle_discrete") or {}).get("yaw", "") for r in features)),
         "angle_pitch": dict(Counter((r.get("angle_discrete") or {}).get("pitch", "") for r in features)),
         "license": dict(Counter(r.get("license", "") for r in features)),
@@ -78,7 +86,7 @@ def main() -> None:
         print(" %s: %s" % (k, "PASS" if v else "FAIL"))
     print("=== 分布统计 ===")
     print(" 有效素材: %d 张（累计剔除 %d 条）" % (stats["total"], stats["pruned_total"]))
-    for key in ("expression", "pose_class", "angle_yaw", "angle_pitch", "license"):
+    for key in ("expression", "pose_class", "quick_angle_b_hits", "angle_yaw", "angle_pitch", "license"):
         print(" %s: %s" % (key, stats[key]))
     if low_blur:
         print(" 低清晰(<%.0f) %d 张: %s" % (args.blur_threshold, len(low_blur), low_blur))

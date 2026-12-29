@@ -60,6 +60,26 @@ CATEGORY_EXPRESSION = {
     "Faces from Wiki Indaba 2023": "neutral",
     "Faces from Wiki Indaba 2019": "neutral",
     "Faces from Wiki Indaba 2018": "neutral",
+    "Frowning": "angry",
+    "Frustration": "angry",
+    "Anxiety": "fear",
+    "Confusion": "thinking",
+    "Boredom": "thinking",
+    "Thinking": "thinking",
+    "Embarrassment": "sad",
+    "Shame": "sad",
+    "Yawning": "neutral",
+    "People grimacing": "disgust",
+    "Shyness": "fear",
+    "Gloominess": "sad",
+    "Panic (emotion)": "fear",
+    "Kubrick stare": "angry",
+    "Women looking up": "neutral",
+    "Men looking up": "neutral",
+    "Women looking down": "neutral",
+    "Men looking down": "neutral",
+    "Human head tilting (left)": "neutral",
+    "Human head tilting (right)": "neutral",
 }
 
 TITLE_HINT = [
@@ -82,7 +102,8 @@ TITLE_EXCLUDE = re.compile(
     r"sgn-|sign language|diagram|chart|logo|emoji|meme|ai[- ]generated|"
     r"midjourney|stable diffusion|dall-e|cat\b|dog\b|horse\b|bird\b|"
     r"cow\b|monkey\b|lion\b|tiger\b|frog\b|animal|puppy|kitten|"
-    r"\.(pdf|ogg|webm|svg|gif)$)",
+    r"vector|stained-glass|taxonomy|cognitive biases|"
+    r"\.(pdf|ogg|wav|flac|webm|svg|gif)$)",
     re.I,
 )
 
