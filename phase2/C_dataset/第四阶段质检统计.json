@@ -13,55 +13,55 @@
     "无重复SHA": true
   },
   "stats": {
-    "total": 377,
-    "pruned_total": 331,
+    "total": 454,
+    "pruned_total": 418,
     "expression": {
-      "sad": 29,
+      "sad": 30,
       "thinking": 26,
-      "neutral": 149,
-      "happy": 38,
-      "contempt": 21,
-      "angry": 24,
-      "disgust": 16,
-      "smile": 27,
-      "fear": 16,
-      "surprised": 31
+      "neutral": 188,
+      "happy": 40,
+      "contempt": 23,
+      "angry": 25,
+      "disgust": 22,
+      "smile": 44,
+      "fear": 19,
+      "surprised": 37
     },
     "pose_class": {
-      "front": 234,
-      "mild": 143
+      "front": 268,
+      "mild": 186
     },
     "quick_angle_b_hits": {
-      "front": 234,
-      "left": 44,
-      "right": 51,
-      "up": 5,
-      "down": 37
+      "front": 268,
+      "left": 58,
+      "right": 64,
+      "up": 14,
+      "down": 43
     },
     "angle_yaw": {
-      "front": 282,
-      "yaw_left_15": 44,
-      "yaw_right_15": 51
+      "front": 332,
+      "yaw_left_15": 58,
+      "yaw_right_15": 64
     },
     "angle_pitch": {
-      "level": 335,
-      "pitch_down": 37,
-      "pitch_up": 5
+      "level": 397,
+      "pitch_down": 43,
+      "pitch_up": 14
     },
     "license": {
-      "CC BY 4.0": 67,
-      "CC BY-SA 3.0": 16,
-      "CC BY-SA 4.0": 127,
-      "CC BY-SA 2.0": 33,
-      "CC0 1.0": 10,
-      "CC BY 2.0": 95,
-      "Public Domain Mark 1.0": 15,
-      "CC BY 3.0": 11,
-      "CC BY-SA 2.5": 1,
-      "CC BY 2.5": 2
+      "CC BY 4.0": 71,
+      "CC BY-SA 3.0": 27,
+      "CC BY-SA 4.0": 147,
+      "CC BY-SA 2.0": 48,
+      "CC0 1.0": 11,
+      "CC BY 2.0": 107,
+      "Public Domain Mark 1.0": 22,
+      "CC BY 3.0": 14,
+      "CC BY-SA 2.5": 2,
+      "CC BY 2.5": 5
     },
     "pose_reliable": {
-      "True": 377
+      "True": 454
     },
     "low_blur_below_50.0": [
       "IMG000098",
@@ -80,7 +80,11 @@
       "IMG000967",
       "IMG001364",
       "IMG001510",
-      "IMG001517"
+      "IMG001517",
+      "IMG001614",
+      "IMG001765",
+      "IMG001770",
+      "IMG001945"
     ],
     "duplicate_sha": {},
     "missing_manifest_fields": {}

@@ -80,6 +80,33 @@ CATEGORY_EXPRESSION = {
     "Men looking down": "neutral",
     "Human head tilting (left)": "neutral",
     "Human head tilting (right)": "neutral",
+    "Human chin up": "neutral",
+    "Women with chin up": "neutral",
+    "Men with chin up": "neutral",
+    "Chin up": "neutral",
+    "Women tilting head back": "neutral",
+    "Head tilting": "neutral",
+    "Human head tilting": "neutral",
+    "Looking up": "neutral",
+    "Looking down": "neutral",
+    "Looking up (eyes)": "surprised",
+    "People looking up (eyes)": "surprised",
+    "Female people grimacing": "disgust",
+    "Screaming": "fear",
+    "Worry": "fear",
+    "Grief": "sad",
+    "Horror (emotion)": "fear",
+    "Women looking up in the United States": "neutral",
+    "Men looking up in the United States": "neutral",
+    "Men looking up in South Korea": "neutral",
+    "Men looking up in Ukraine": "neutral",
+    "Women looking up in Ukraine": "neutral",
+    "Photo challenge/2023 - April - Looking up": "neutral",
+    "Women looking down in Ukraine": "neutral",
+    "Men looking down in Ukraine": "neutral",
+    "Women looking down in Japan": "neutral",
+    "Men looking down in Japan": "neutral",
+    "Raised eyebrows": "surprised",
 }
 
 TITLE_HINT = [
@@ -103,7 +130,9 @@ TITLE_EXCLUDE = re.compile(
     r"midjourney|stable diffusion|dall-e|cat\b|dog\b|horse\b|bird\b|"
     r"cow\b|monkey\b|lion\b|tiger\b|frog\b|animal|puppy|kitten|"
     r"vector|stained-glass|taxonomy|cognitive biases|"
-    r"\.(pdf|ogg|wav|flac|webm|svg|gif)$)",
+    r"le brun|daguerreotype|panoramio|word cloud|ambigram|"
+    r"title screen|commode|poem found|family tree|grave|tombstone|"
+    r"\.(pdf|ogg|wav|flac|ogv|webm|svg|gif|tif|tiff)$)",
     re.I,
 )
 
