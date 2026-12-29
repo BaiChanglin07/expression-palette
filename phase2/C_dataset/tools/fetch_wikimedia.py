@@ -107,6 +107,16 @@ CATEGORY_EXPRESSION = {
     "Women looking down in Japan": "neutral",
     "Men looking down in Japan": "neutral",
     "Raised eyebrows": "surprised",
+    "Selfies of women smiling": "smile",
+    "Selfies of men smiling": "smile",
+    "Duckface": "contempt",
+    "Sideways pursed-lips expression": "contempt",
+    "Females frowning": "angry",
+    "Laughing men in Taiwan": "happy",
+    "People sticking out the tongue": "disgust",
+    "Women sticking out the tongue": "disgust",
+    "People crying in sports": "sad",
+    "People looking at viewer": "neutral",
 }
 
 TITLE_HINT = [
@@ -132,6 +142,7 @@ TITLE_EXCLUDE = re.compile(
     r"vector|stained-glass|taxonomy|cognitive biases|"
     r"le brun|daguerreotype|panoramio|word cloud|ambigram|"
     r"title screen|commode|poem found|family tree|grave|tombstone|"
+    r"bikini|lingerie|topless|nude|porn|exxxotica|playboy|"
     r"\.(pdf|ogg|wav|flac|ogv|webm|svg|gif|tif|tiff)$)",
     re.I,
 )
