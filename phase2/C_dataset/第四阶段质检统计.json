@@ -13,55 +13,55 @@
     "无重复SHA": true
   },
   "stats": {
-    "total": 594,
-    "pruned_total": 535,
+    "total": 637,
+    "pruned_total": 564,
     "expression": {
-      "sad": 30,
-      "thinking": 26,
-      "neutral": 239,
+      "sad": 38,
+      "thinking": 33,
+      "neutral": 250,
       "happy": 43,
       "contempt": 38,
-      "angry": 29,
+      "angry": 34,
       "disgust": 51,
       "smile": 79,
-      "fear": 22,
-      "surprised": 37
+      "fear": 23,
+      "surprised": 48
     },
     "pose_class": {
-      "front": 343,
-      "mild": 251
+      "front": 367,
+      "mild": 270
     },
     "quick_angle_b_hits": {
-      "front": 343,
-      "left": 76,
-      "right": 87,
-      "up": 25,
-      "down": 55
+      "front": 367,
+      "left": 81,
+      "right": 94,
+      "up": 29,
+      "down": 58
     },
     "angle_yaw": {
-      "front": 431,
-      "yaw_left_15": 76,
-      "yaw_right_15": 87
+      "front": 462,
+      "yaw_left_15": 81,
+      "yaw_right_15": 94
     },
     "angle_pitch": {
-      "level": 514,
-      "pitch_down": 55,
-      "pitch_up": 25
+      "level": 550,
+      "pitch_down": 58,
+      "pitch_up": 29
     },
     "license": {
       "CC BY 4.0": 74,
-      "CC BY-SA 3.0": 40,
-      "CC BY-SA 4.0": 190,
-      "CC BY-SA 2.0": 69,
-      "CC0 1.0": 17,
-      "CC BY 2.0": 135,
-      "Public Domain Mark 1.0": 30,
-      "CC BY 3.0": 21,
+      "CC BY-SA 3.0": 44,
+      "CC BY-SA 4.0": 196,
+      "CC BY-SA 2.0": 75,
+      "CC0 1.0": 20,
+      "CC BY 2.0": 145,
+      "Public Domain Mark 1.0": 35,
+      "CC BY 3.0": 22,
       "CC BY-SA 2.5": 2,
-      "CC BY 2.5": 16
+      "CC BY 2.5": 24
     },
     "pose_reliable": {
-      "True": 594
+      "True": 637
     },
     "low_blur_below_50.0": [
       "IMG000098",
