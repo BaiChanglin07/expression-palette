@@ -13,55 +13,56 @@
     "无重复SHA": true
   },
   "stats": {
-    "total": 637,
-    "pruned_total": 564,
+    "total": 757,
+    "pruned_total": 645,
     "expression": {
       "sad": 38,
-      "thinking": 33,
-      "neutral": 250,
+      "thinking": 42,
+      "neutral": 321,
       "happy": 43,
-      "contempt": 38,
-      "angry": 34,
+      "contempt": 52,
+      "angry": 50,
       "disgust": 51,
-      "smile": 79,
+      "smile": 89,
       "fear": 23,
       "surprised": 48
     },
     "pose_class": {
-      "front": 367,
-      "mild": 270
+      "front": 441,
+      "mild": 316
     },
     "quick_angle_b_hits": {
-      "front": 367,
-      "left": 81,
-      "right": 94,
-      "up": 29,
-      "down": 58
+      "front": 441,
+      "left": 86,
+      "right": 114,
+      "up": 30,
+      "down": 78
     },
     "angle_yaw": {
-      "front": 462,
-      "yaw_left_15": 81,
-      "yaw_right_15": 94
+      "front": 557,
+      "yaw_left_15": 86,
+      "yaw_right_15": 114
     },
     "angle_pitch": {
-      "level": 550,
-      "pitch_down": 58,
-      "pitch_up": 29
+      "level": 649,
+      "pitch_down": 78,
+      "pitch_up": 30
     },
     "license": {
-      "CC BY 4.0": 74,
-      "CC BY-SA 3.0": 44,
-      "CC BY-SA 4.0": 196,
-      "CC BY-SA 2.0": 75,
-      "CC0 1.0": 20,
-      "CC BY 2.0": 145,
-      "Public Domain Mark 1.0": 35,
-      "CC BY 3.0": 22,
-      "CC BY-SA 2.5": 2,
-      "CC BY 2.5": 24
+      "CC BY 4.0": 75,
+      "CC BY-SA 3.0": 61,
+      "CC BY-SA 4.0": 239,
+      "CC BY-SA 2.0": 85,
+      "CC0 1.0": 21,
+      "CC BY 2.0": 174,
+      "Public Domain Mark 1.0": 45,
+      "CC BY 3.0": 27,
+      "CC BY-SA 2.5": 3,
+      "CC BY 2.5": 26,
+      "CC BY 1.0": 1
     },
     "pose_reliable": {
-      "True": 637
+      "True": 757
     },
     "low_blur_below_50.0": [
       "IMG000098",
@@ -90,7 +91,8 @@
       "IMG002296",
       "IMG002325",
       "IMG002354",
-      "IMG002966"
+      "IMG002966",
+      "IMG003691"
     ],
     "duplicate_sha": {},
     "missing_manifest_fields": {}
